@@ -21,9 +21,11 @@ function router(app) {
   app.use('/api/manager', require('./managerRouter'));
   app.use('/api/admin', require('./adminCommerceRouter'));
   app.use('/api/admin/reconciliation', require('./reconciliationRouter'));
+  app.use('/api/admin/reviews', require('./adminReviewRouter'));
   app.use('/api/orders', require('./customerOrderRouter'));
   app.use('/api/users', userRouter);
   app.use('/api/products', productRouter);
+  app.use('/api/reviews', require('./reviewRouter'));
   app.use('/api/brands', brandRouter);
   app.use('/api/categories', categoryRouter);
   app.use('/api/subcribe-plans', subcribePlanRouter);

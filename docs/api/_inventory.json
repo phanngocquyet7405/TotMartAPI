@@ -1,0 +1,4029 @@
+{
+  "meta": {
+    "totalRoutes": 150,
+    "generatedAt": "2026-11-23T01:31:20.686Z",
+    "sourceRoot": "src/routes/",
+    "routerFilesCount": 16,
+    "verifiedRuntimeMatches": 150,
+    "comparisonWith177": {
+      "statedHypothesis": 177,
+      "actualRouteCount": 150,
+      "difference": -27,
+      "analysis": "Source code Express 5 registered exactly 150 unique route endpoints across 16 *Router.js files and src/routes/index.js. Historical docs/B02-route-inventory.md documented 146 routes, lacking 4 newer checkout session endpoints (sessions, sessions/:id, sessions/:id/cancel, cancel-session/:paymentCode). The number 177 is not present in source code."
+    }
+  },
+  "summaryByGroup": {
+    "analytics/operations/health": 4,
+    "manager": 30,
+    "payments": 10,
+    "orders": 6,
+    "auth-users": 16,
+    "catalog": 24,
+    "subscriptions": 18,
+    "cart": 10,
+    "checkout": 18,
+    "boxes": 9,
+    "notifications": 5
+  },
+  "summaryByRouterFile": {
+    "src/routes/index.js": 2,
+    "src/routes/managerRouter.js": 25,
+    "src/routes/adminCommerceRouter.js": 5,
+    "src/routes/reconciliationRouter.js": 5,
+    "src/routes/customerOrderRouter.js": 3,
+    "src/routes/userRouter.js": 11,
+    "src/routes/productRouter.js": 6,
+    "src/routes/brandRouter.js": 6,
+    "src/routes/categoryRouter.js": 8,
+    "src/routes/subcribePlanRouter.js": 20,
+    "src/routes/cartRouter.js": 10,
+    "src/routes/checkOutRouter.js": 21,
+    "src/routes/boxRouter.js": 9,
+    "src/routes/homeRouter.js": 7,
+    "src/routes/notificationRouter.js": 5,
+    "src/routes/orderRouter.js": 3,
+    "src/routes/couponRouter.js": 4
+  },
+  "summaryByAuthRole": {
+    "authenticate / admin": 62,
+    "none / none": 20,
+    "authenticate / merchant": 25,
+    "authenticate / none": 29,
+    "none / admin": 1,
+    "authenticate / ownerOrAdmin": 5,
+    "authenticate / customer": 5,
+    "verifyApiKey / none": 1,
+    "refreshToken (cookie/body) / none": 1,
+    "stream-ticket (query) / none": 1
+  },
+  "routes": [
+    {
+      "id": "ROUTE-001",
+      "method": "GET",
+      "path": "/api/admin/operations/health-summary",
+      "subPath": "/api/admin/operations/health-summary",
+      "routerFile": "src/routes/index.js",
+      "mountPrefix": "",
+      "line": 15,
+      "group": "analytics/operations/health",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "operationsController.summary",
+      "middlewares": [
+        "authenticate",
+        "requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-002",
+      "method": "GET",
+      "path": "/api/commerce-policy",
+      "subPath": "/api/commerce-policy",
+      "routerFile": "src/routes/index.js",
+      "mountPrefix": "",
+      "line": 30,
+      "group": "analytics/operations/health",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "inline@30 (commercePolicy.policy)",
+      "middlewares": []
+    },
+    {
+      "id": "ROUTE-003",
+      "method": "GET",
+      "path": "/api/manager/catalog-options",
+      "subPath": "/catalog-options",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 62,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "controller.options",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "auth.requireMerchant"
+      ]
+    },
+    {
+      "id": "ROUTE-004",
+      "method": "POST",
+      "path": "/api/manager/brands",
+      "subPath": "/brands",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 63,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validate(Joi.object({\n  name: Joi.string().trim().min(3).max(100).required()\n}))",
+          "source": "body",
+          "code": "validate(Joi.object({\n  name: Joi.string().trim().min(3).max(100).required()\n}))",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.createBrand",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "auth.requireMerchant",
+        "validate(Joi.object({\n  name: Joi.string().trim().min(3).max(100).required()\n}))"
+      ]
+    },
+    {
+      "id": "ROUTE-005",
+      "method": "GET",
+      "path": "/api/manager/products",
+      "subPath": "/products",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 69,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "controller.products",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "auth.requireMerchant"
+      ]
+    },
+    {
+      "id": "ROUTE-006",
+      "method": "POST",
+      "path": "/api/manager/products",
+      "subPath": "/products",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 70,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": "upload.array('images', 10)",
+      "validation": [
+        {
+          "schema": "validate(schemas.createProduct)",
+          "source": "body",
+          "code": "validate(schemas.createProduct)",
+          "inferred": false
+        }
+      ],
+      "controller": "product.createProduct",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "auth.requireMerchant",
+        "upload.array('images', 10)",
+        "validate(schemas.createProduct)",
+        "ownReferences"
+      ]
+    },
+    {
+      "id": "ROUTE-007",
+      "method": "PUT",
+      "path": "/api/manager/products/:id",
+      "subPath": "/products/:id",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 78,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": "upload.array('images', 10)",
+      "validation": [
+        {
+          "schema": "schemas.idParams",
+          "source": "params",
+          "code": "id (validate(schemas.idParams, \"params\"))",
+          "inferred": false
+        },
+        {
+          "schema": "(req, res, next) => validate(req.files?.length ? schemas.updateProduct.min(0) : schemas.updateProduct)(req, res, next)",
+          "source": "body",
+          "code": "(req, res, next) => validate(req.files?.length ? schemas.updateProduct.min(0) : schemas.updateProduct)(req, res, next)",
+          "inferred": false
+        }
+      ],
+      "controller": "product.updateProduct",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "id",
+        "auth.requireMerchant",
+        "ownProduct",
+        "upload.array('images', 10)",
+        "(req, res, next) => validate(req.files?.length ? schemas.updateProduct.min(0) : schemas.updateProduct)(req, res, next)",
+        "ownReferences"
+      ]
+    },
+    {
+      "id": "ROUTE-008",
+      "method": "PATCH",
+      "path": "/api/manager/products/:id/stock",
+      "subPath": "/products/:id/stock",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 93,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "schemas.idParams",
+          "source": "params",
+          "code": "id (validate(schemas.idParams, \"params\"))",
+          "inferred": false
+        },
+        {
+          "schema": "validate(schemas.stock)",
+          "source": "body",
+          "code": "validate(schemas.stock)",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.productStock",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "id",
+        "auth.requireMerchant",
+        "validate(schemas.stock)"
+      ]
+    },
+    {
+      "id": "ROUTE-009",
+      "method": "DELETE",
+      "path": "/api/manager/products/:id",
+      "subPath": "/products/:id",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 100,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "schemas.idParams",
+          "source": "params",
+          "code": "id (validate(schemas.idParams, \"params\"))",
+          "inferred": false
+        }
+      ],
+      "controller": "product.deleteProduct",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "id",
+        "auth.requireMerchant",
+        "ownProduct"
+      ]
+    },
+    {
+      "id": "ROUTE-010",
+      "method": "GET",
+      "path": "/api/manager/combos",
+      "subPath": "/combos",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 101,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "controller.combos",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "auth.requireMerchant"
+      ]
+    },
+    {
+      "id": "ROUTE-011",
+      "method": "POST",
+      "path": "/api/manager/combos",
+      "subPath": "/combos",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 102,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": "upload.array('images', 10)",
+      "validation": [
+        {
+          "schema": "validate(schemas.createCombo)",
+          "source": "body",
+          "code": "validate(schemas.createCombo)",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.createCombo",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "auth.requireMerchant",
+        "upload.array('images', 10)",
+        "parseMultipart",
+        "validate(schemas.createCombo)"
+      ]
+    },
+    {
+      "id": "ROUTE-012",
+      "method": "PUT",
+      "path": "/api/manager/combos/:id",
+      "subPath": "/combos/:id",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 110,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": "upload.array('images', 10)",
+      "validation": [
+        {
+          "schema": "schemas.idParams",
+          "source": "params",
+          "code": "id (validate(schemas.idParams, \"params\"))",
+          "inferred": false
+        },
+        {
+          "schema": "(req, res, next) => validate(req.files?.length ? schemas.updateCombo.min(0) : schemas.updateCombo)(req, res, next)",
+          "source": "body",
+          "code": "(req, res, next) => validate(req.files?.length ? schemas.updateCombo.min(0) : schemas.updateCombo)(req, res, next)",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.updateCombo",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "id",
+        "auth.requireMerchant",
+        "upload.array('images', 10)",
+        "parseMultipart",
+        "(req, res, next) => validate(req.files?.length ? schemas.updateCombo.min(0) : schemas.updateCombo)(req, res, next)"
+      ]
+    },
+    {
+      "id": "ROUTE-013",
+      "method": "PATCH",
+      "path": "/api/manager/combos/:id/stock",
+      "subPath": "/combos/:id/stock",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 120,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "schemas.idParams",
+          "source": "params",
+          "code": "id (validate(schemas.idParams, \"params\"))",
+          "inferred": false
+        },
+        {
+          "schema": "validate(schemas.stock)",
+          "source": "body",
+          "code": "validate(schemas.stock)",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.boxStock",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "id",
+        "auth.requireMerchant",
+        "validate(schemas.stock)"
+      ]
+    },
+    {
+      "id": "ROUTE-014",
+      "method": "DELETE",
+      "path": "/api/manager/combos/:id",
+      "subPath": "/combos/:id",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 127,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "schemas.idParams",
+          "source": "params",
+          "code": "id (validate(schemas.idParams, \"params\"))",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.deleteBox",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "id",
+        "auth.requireMerchant"
+      ]
+    },
+    {
+      "id": "ROUTE-015",
+      "method": "GET",
+      "path": "/api/manager/gifts",
+      "subPath": "/gifts",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 128,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "controller.combos",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "auth.requireMerchant",
+        "(req, res, next) => {\n  req.managerKind = 'gift';\n  next();\n}"
+      ]
+    },
+    {
+      "id": "ROUTE-016",
+      "method": "POST",
+      "path": "/api/manager/gifts",
+      "subPath": "/gifts",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 137,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validate(schemas.createGift)",
+          "source": "body",
+          "code": "validate(schemas.createGift)",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.createGift",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "auth.requireMerchant",
+        "validate(schemas.createGift)"
+      ]
+    },
+    {
+      "id": "ROUTE-017",
+      "method": "PATCH",
+      "path": "/api/manager/gifts/:id",
+      "subPath": "/gifts/:id",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 138,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "schemas.idParams",
+          "source": "params",
+          "code": "id (validate(schemas.idParams, \"params\"))",
+          "inferred": false
+        },
+        {
+          "schema": "validate(schemas.updateGift)",
+          "source": "body",
+          "code": "validate(schemas.updateGift)",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.updateGift",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "id",
+        "auth.requireMerchant",
+        "validate(schemas.updateGift)"
+      ]
+    },
+    {
+      "id": "ROUTE-018",
+      "method": "GET",
+      "path": "/api/manager/subscriptions",
+      "subPath": "/subscriptions",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 145,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "controller.subscriptions",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "auth.requireMerchant"
+      ]
+    },
+    {
+      "id": "ROUTE-019",
+      "method": "POST",
+      "path": "/api/manager/subscriptions",
+      "subPath": "/subscriptions",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 146,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validate(schemas.createSubscription)",
+          "source": "body",
+          "code": "validate(schemas.createSubscription)",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.createSubscription",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "auth.requireMerchant",
+        "validate(schemas.createSubscription)"
+      ]
+    },
+    {
+      "id": "ROUTE-020",
+      "method": "POST",
+      "path": "/api/manager/retail-subscriptions",
+      "subPath": "/retail-subscriptions",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 152,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validate(schemas.createRetail)",
+          "source": "body",
+          "code": "validate(schemas.createRetail)",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.createRetail",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "auth.requireMerchant",
+        "validate(schemas.createRetail)"
+      ]
+    },
+    {
+      "id": "ROUTE-021",
+      "method": "PATCH",
+      "path": "/api/manager/retail-subscriptions/:id/stock",
+      "subPath": "/retail-subscriptions/:id/stock",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 158,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "schemas.idParams",
+          "source": "params",
+          "code": "id (validate(schemas.idParams, \"params\"))",
+          "inferred": false
+        },
+        {
+          "schema": "validate(schemas.stock)",
+          "source": "body",
+          "code": "validate(schemas.stock)",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.retailStock",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "id",
+        "auth.requireMerchant",
+        "validate(schemas.stock)"
+      ]
+    },
+    {
+      "id": "ROUTE-022",
+      "method": "PATCH",
+      "path": "/api/manager/subscriptions/:id",
+      "subPath": "/subscriptions/:id",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 165,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "schemas.idParams",
+          "source": "params",
+          "code": "id (validate(schemas.idParams, \"params\"))",
+          "inferred": false
+        },
+        {
+          "schema": "validate(schemas.updateSubscription)",
+          "source": "body",
+          "code": "validate(schemas.updateSubscription)",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.updateSubscription",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "id",
+        "auth.requireMerchant",
+        "validate(schemas.updateSubscription)"
+      ]
+    },
+    {
+      "id": "ROUTE-023",
+      "method": "DELETE",
+      "path": "/api/manager/subscriptions/:id",
+      "subPath": "/subscriptions/:id",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 172,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "schemas.idParams",
+          "source": "params",
+          "code": "id (validate(schemas.idParams, \"params\"))",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.deleteSubscription",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "id",
+        "auth.requireMerchant"
+      ]
+    },
+    {
+      "id": "ROUTE-024",
+      "method": "GET",
+      "path": "/api/manager/orders",
+      "subPath": "/orders",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 173,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "controller.orders",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "auth.requireMerchant"
+      ]
+    },
+    {
+      "id": "ROUTE-025",
+      "method": "GET",
+      "path": "/api/manager/orders/:id",
+      "subPath": "/orders/:id",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 174,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "schemas.idParams",
+          "source": "params",
+          "code": "id (validate(schemas.idParams, \"params\"))",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.orderDetail",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "id",
+        "auth.requireMerchant"
+      ]
+    },
+    {
+      "id": "ROUTE-026",
+      "method": "PATCH",
+      "path": "/api/manager/orders/:id/status",
+      "subPath": "/orders/:id/status",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 175,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "schemas.idParams",
+          "source": "params",
+          "code": "id (validate(schemas.idParams, \"params\"))",
+          "inferred": false
+        },
+        {
+          "schema": "validate(schemas.orderStatus)",
+          "source": "body",
+          "code": "validate(schemas.orderStatus)",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.orderStatus",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "id",
+        "auth.requireMerchant",
+        "validate(schemas.orderStatus)"
+      ]
+    },
+    {
+      "id": "ROUTE-027",
+      "method": "POST",
+      "path": "/api/manager/orders/:id/status",
+      "subPath": "/orders/:id/status",
+      "routerFile": "src/routes/managerRouter.js",
+      "mountPrefix": "/api/manager",
+      "line": 182,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "merchant",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "schemas.idParams",
+          "source": "params",
+          "code": "id (validate(schemas.idParams, \"params\"))",
+          "inferred": false
+        },
+        {
+          "schema": "validate(schemas.orderStatus)",
+          "source": "body",
+          "code": "validate(schemas.orderStatus)",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.orderStatus",
+      "middlewares": [
+        "authenticate",
+        "inline@11 (req.managerId = req.userId)",
+        "id",
+        "auth.requireMerchant",
+        "validate(schemas.orderStatus)"
+      ]
+    },
+    {
+      "id": "ROUTE-028",
+      "method": "POST",
+      "path": "/api/admin/merchants/:merchantId/brands",
+      "subPath": "/merchants/:merchantId/brands",
+      "routerFile": "src/routes/adminCommerceRouter.js",
+      "mountPrefix": "/api/admin",
+      "line": 12,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validate.validate(Joi.object({\n  merchantId: Joi.string().hex().length(24).required()\n}), 'params')",
+          "source": "params",
+          "code": "validate.validate(Joi.object({\n  merchantId: Joi.string().hex().length(24).required()\n}), 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validate.validate(Joi.object({\n  name: Joi.string().trim().min(3).max(100).required()\n}))",
+          "source": "body",
+          "code": "validate.validate(Joi.object({\n  name: Joi.string().trim().min(3).max(100).required()\n}))",
+          "inferred": false
+        }
+      ],
+      "controller": "adminCommerceController.createMerchantBrand",
+      "middlewares": [
+        "auth.authenticate",
+        "validate.validate(Joi.object({\n  merchantId: Joi.string().hex().length(24).required()\n}), 'params')",
+        "auth.requireAdmin",
+        "validate.validate(Joi.object({\n  name: Joi.string().trim().min(3).max(100).required()\n}))"
+      ]
+    },
+    {
+      "id": "ROUTE-029",
+      "method": "GET",
+      "path": "/api/admin/gifts",
+      "subPath": "/gifts",
+      "routerFile": "src/routes/adminCommerceRouter.js",
+      "mountPrefix": "/api/admin",
+      "line": 20,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "adminCommerceController.listGifts",
+      "middlewares": [
+        "auth.authenticate",
+        "auth.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-030",
+      "method": "POST",
+      "path": "/api/admin/gifts",
+      "subPath": "/gifts",
+      "routerFile": "src/routes/adminCommerceRouter.js",
+      "mountPrefix": "/api/admin",
+      "line": 22,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validate.validate(schema.createGift)",
+          "source": "body",
+          "code": "validate.validate(schema.createGift)",
+          "inferred": false
+        }
+      ],
+      "controller": "adminCommerceController.createGift",
+      "middlewares": [
+        "auth.authenticate",
+        "auth.requireAdmin",
+        "validate.validate(schema.createGift)"
+      ]
+    },
+    {
+      "id": "ROUTE-031",
+      "method": "PATCH",
+      "path": "/api/admin/gifts/:id",
+      "subPath": "/gifts/:id",
+      "routerFile": "src/routes/adminCommerceRouter.js",
+      "mountPrefix": "/api/admin",
+      "line": 29,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validate.validate(schema.idParams, 'params')",
+          "source": "params",
+          "code": "validate.validate(schema.idParams, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validate.validate(schema.updateGift)",
+          "source": "body",
+          "code": "validate.validate(schema.updateGift)",
+          "inferred": false
+        }
+      ],
+      "controller": "adminCommerceController.updateGift",
+      "middlewares": [
+        "auth.authenticate",
+        "validate.validate(schema.idParams, 'params')",
+        "auth.requireAdmin",
+        "validate.validate(schema.updateGift)"
+      ]
+    },
+    {
+      "id": "ROUTE-032",
+      "method": "DELETE",
+      "path": "/api/admin/gifts/:id",
+      "subPath": "/gifts/:id",
+      "routerFile": "src/routes/adminCommerceRouter.js",
+      "mountPrefix": "/api/admin",
+      "line": 37,
+      "group": "manager",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validate.validate(schema.idParams, 'params')",
+          "source": "params",
+          "code": "validate.validate(schema.idParams, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "adminCommerceController.deleteGift",
+      "middlewares": [
+        "auth.authenticate",
+        "validate.validate(schema.idParams, 'params')",
+        "auth.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-033",
+      "method": "POST",
+      "path": "/api/admin/reconciliation/allocate",
+      "subPath": "/allocate",
+      "routerFile": "src/routes/reconciliationRouter.js",
+      "mountPrefix": "/api/admin/reconciliation",
+      "line": 10,
+      "group": "payments",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validate.validate(schemas.allocateSchema)",
+          "source": "body",
+          "code": "validate.validate(schemas.allocateSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "reconciliationController.allocate",
+      "middlewares": [
+        "authenticate",
+        "auth.requireAdmin",
+        "validate.validate(schemas.allocateSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-034",
+      "method": "POST",
+      "path": "/api/admin/reconciliation/refund-receipt",
+      "subPath": "/refund-receipt",
+      "routerFile": "src/routes/reconciliationRouter.js",
+      "mountPrefix": "/api/admin/reconciliation",
+      "line": 17,
+      "group": "payments",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validate.validate(schemas.refundReceiptSchema)",
+          "source": "body",
+          "code": "validate.validate(schemas.refundReceiptSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "reconciliationController.refundReceipt",
+      "middlewares": [
+        "authenticate",
+        "auth.requireAdmin",
+        "validate.validate(schemas.refundReceiptSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-035",
+      "method": "GET",
+      "path": "/api/admin/reconciliation/refunds",
+      "subPath": "/refunds",
+      "routerFile": "src/routes/reconciliationRouter.js",
+      "mountPrefix": "/api/admin/reconciliation",
+      "line": 24,
+      "group": "payments",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "reconciliationController.listRefunds",
+      "middlewares": [
+        "authenticate",
+        "auth.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-036",
+      "method": "POST",
+      "path": "/api/admin/reconciliation/refunds/:_id/complete",
+      "subPath": "/refunds/:_id/complete",
+      "routerFile": "src/routes/reconciliationRouter.js",
+      "mountPrefix": "/api/admin/reconciliation",
+      "line": 26,
+      "group": "payments",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validate.validate(schemas.idSchema, 'params')",
+          "source": "params",
+          "code": "validate.validate(schemas.idSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validate.validate(schemas.completeSchema)",
+          "source": "body",
+          "code": "validate.validate(schemas.completeSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "reconciliationController.completeRefund",
+      "middlewares": [
+        "authenticate",
+        "validate.validate(schemas.idSchema, 'params')",
+        "auth.requireAdmin",
+        "validate.validate(schemas.completeSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-037",
+      "method": "GET",
+      "path": "/api/admin/reconciliation/audit",
+      "subPath": "/audit",
+      "routerFile": "src/routes/reconciliationRouter.js",
+      "mountPrefix": "/api/admin/reconciliation",
+      "line": 34,
+      "group": "payments",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "reconciliationController.getAudit",
+      "middlewares": [
+        "authenticate",
+        "auth.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-038",
+      "method": "POST",
+      "path": "/api/orders/:_id/confirm-receipt",
+      "subPath": "/:_id/confirm-receipt",
+      "routerFile": "src/routes/customerOrderRouter.js",
+      "mountPrefix": "/api/orders",
+      "line": 8,
+      "group": "orders",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validation.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validation.validate(idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.confirmReceipt",
+      "middlewares": [
+        "authenticate",
+        "validation.validate(idParamSchema, 'params')"
+      ]
+    },
+    {
+      "id": "ROUTE-039",
+      "method": "GET",
+      "path": "/api/orders",
+      "subPath": "/",
+      "routerFile": "src/routes/customerOrderRouter.js",
+      "mountPrefix": "/api/orders",
+      "line": 13,
+      "group": "orders",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "controller.list",
+      "middlewares": [
+        "authenticate"
+      ]
+    },
+    {
+      "id": "ROUTE-040",
+      "method": "GET",
+      "path": "/api/orders/:_id",
+      "subPath": "/:_id",
+      "routerFile": "src/routes/customerOrderRouter.js",
+      "mountPrefix": "/api/orders",
+      "line": 14,
+      "group": "orders",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validation.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validation.validate(idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "controller.detail",
+      "middlewares": [
+        "authenticate",
+        "validation.validate(idParamSchema, 'params')"
+      ]
+    },
+    {
+      "id": "ROUTE-041",
+      "method": "POST",
+      "path": "/api/users/register",
+      "subPath": "/register",
+      "routerFile": "src/routes/userRouter.js",
+      "mountPrefix": "/api/users",
+      "line": 10,
+      "group": "auth-users",
+      "auth": "none",
+      "role": "none",
+      "limiters": [
+        "authLimiter"
+      ],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.registerSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(validationSchemas.registerSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "userController.createUser",
+      "middlewares": [
+        "authLimiter",
+        "validationHandler.validate(validationSchemas.registerSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-042",
+      "method": "GET",
+      "path": "/api/users/get-all-users",
+      "subPath": "/get-all-users",
+      "routerFile": "src/routes/userRouter.js",
+      "mountPrefix": "/api/users",
+      "line": 16,
+      "group": "auth-users",
+      "auth": "none",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "userController.getAllUsers",
+      "middlewares": [
+        "authMiddleware.adminMiddleware"
+      ]
+    },
+    {
+      "id": "ROUTE-043",
+      "method": "GET",
+      "path": "/api/users/get-user-by-id/:_id",
+      "subPath": "/get-user-by-id/:_id",
+      "routerFile": "src/routes/userRouter.js",
+      "mountPrefix": "/api/users",
+      "line": 17,
+      "group": "auth-users",
+      "auth": "authenticate",
+      "role": "ownerOrAdmin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "userController.getUserById",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireOwnerOrAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-044",
+      "method": "PUT",
+      "path": "/api/users/update-user/:_id",
+      "subPath": "/update-user/:_id",
+      "routerFile": "src/routes/userRouter.js",
+      "mountPrefix": "/api/users",
+      "line": 24,
+      "group": "auth-users",
+      "auth": "authenticate",
+      "role": "ownerOrAdmin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validationHandler.validate(validationSchemas.updateUserSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(validationSchemas.updateUserSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "userController.updateUser",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireOwnerOrAdmin",
+        "validationHandler.validate(validationSchemas.updateUserSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-045",
+      "method": "DELETE",
+      "path": "/api/users/lock-user/:_id",
+      "subPath": "/lock-user/:_id",
+      "routerFile": "src/routes/userRouter.js",
+      "mountPrefix": "/api/users",
+      "line": 32,
+      "group": "auth-users",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "userController.lockUser",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-046",
+      "method": "PATCH",
+      "path": "/api/users/unlock-user/:_id",
+      "subPath": "/unlock-user/:_id",
+      "routerFile": "src/routes/userRouter.js",
+      "mountPrefix": "/api/users",
+      "line": 39,
+      "group": "auth-users",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "userController.unlockUser",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-047",
+      "method": "DELETE",
+      "path": "/api/users/delete-user/:_id",
+      "subPath": "/delete-user/:_id",
+      "routerFile": "src/routes/userRouter.js",
+      "mountPrefix": "/api/users",
+      "line": 46,
+      "group": "auth-users",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "userController.deleteUser",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-048",
+      "method": "POST",
+      "path": "/api/users/update-address/:_id",
+      "subPath": "/update-address/:_id",
+      "routerFile": "src/routes/userRouter.js",
+      "mountPrefix": "/api/users",
+      "line": 53,
+      "group": "auth-users",
+      "auth": "authenticate",
+      "role": "ownerOrAdmin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validationHandler.validate(validationSchemas.updateAddressSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(validationSchemas.updateAddressSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "userController.updateAddress",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireOwnerOrAdmin",
+        "validationHandler.validate(validationSchemas.updateAddressSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-049",
+      "method": "PUT",
+      "path": "/api/users/edit-address/:_id/:address_id",
+      "subPath": "/edit-address/:_id/:address_id",
+      "routerFile": "src/routes/userRouter.js",
+      "mountPrefix": "/api/users",
+      "line": 62,
+      "group": "auth-users",
+      "auth": "authenticate",
+      "role": "ownerOrAdmin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validationHandler.validate(validationSchemas.updateAddressSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(validationSchemas.updateAddressSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "userController.editAddress",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireOwnerOrAdmin",
+        "validationHandler.validate(validationSchemas.updateAddressSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-050",
+      "method": "DELETE",
+      "path": "/api/users/delete-address/:_id/:address_id",
+      "subPath": "/delete-address/:_id/:address_id",
+      "routerFile": "src/routes/userRouter.js",
+      "mountPrefix": "/api/users",
+      "line": 71,
+      "group": "auth-users",
+      "auth": "authenticate",
+      "role": "ownerOrAdmin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "userController.deleteAddress",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireOwnerOrAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-051",
+      "method": "GET",
+      "path": "/api/users/me",
+      "subPath": "/me",
+      "routerFile": "src/routes/userRouter.js",
+      "mountPrefix": "/api/users",
+      "line": 79,
+      "group": "auth-users",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "userController.getMyProfile",
+      "middlewares": [
+        "authMiddleware.authenticate"
+      ]
+    },
+    {
+      "id": "ROUTE-052",
+      "method": "POST",
+      "path": "/api/products/create-product/",
+      "subPath": "/create-product/",
+      "routerFile": "src/routes/productRouter.js",
+      "mountPrefix": "/api/products",
+      "line": 11,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": "upload.array('images', 10)",
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.productSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(validationSchemas.productSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "productController.createProduct",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin",
+        "upload.array('images', 10)",
+        "validationHandler.validate(validationSchemas.productSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-053",
+      "method": "GET",
+      "path": "/api/products/get-all-products/",
+      "subPath": "/get-all-products/",
+      "routerFile": "src/routes/productRouter.js",
+      "mountPrefix": "/api/products",
+      "line": 20,
+      "group": "catalog",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "productController.getAllProducts",
+      "middlewares": []
+    },
+    {
+      "id": "ROUTE-054",
+      "method": "PUT",
+      "path": "/api/products/update-product/:_id",
+      "subPath": "/update-product/:_id",
+      "routerFile": "src/routes/productRouter.js",
+      "mountPrefix": "/api/products",
+      "line": 22,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": "upload.array('images', 10)",
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "(req, res, next) => validationHandler.validate(req.files?.length ? validationSchemas.productUpdateSchema.min(0) : validationSchemas.productUpdateSchema)(req, res, next)",
+          "source": "body",
+          "code": "(req, res, next) => validationHandler.validate(req.files?.length ? validationSchemas.productUpdateSchema.min(0) : validationSchemas.productUpdateSchema)(req, res, next)",
+          "inferred": false
+        }
+      ],
+      "controller": "productController.updateProduct",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireAdmin",
+        "upload.array('images', 10)",
+        "(req, res, next) => validationHandler.validate(req.files?.length ? validationSchemas.productUpdateSchema.min(0) : validationSchemas.productUpdateSchema)(req, res, next)"
+      ]
+    },
+    {
+      "id": "ROUTE-055",
+      "method": "PATCH",
+      "path": "/api/products/adjust-stock/:_id",
+      "subPath": "/adjust-stock/:_id",
+      "routerFile": "src/routes/productRouter.js",
+      "mountPrefix": "/api/products",
+      "line": 37,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validationHandler.validate(validationSchemas.adjustStockSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(validationSchemas.adjustStockSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "productController.adjustStock",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireAdmin",
+        "validationHandler.validate(validationSchemas.adjustStockSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-056",
+      "method": "DELETE",
+      "path": "/api/products/delete-product/:_id",
+      "subPath": "/delete-product/:_id",
+      "routerFile": "src/routes/productRouter.js",
+      "mountPrefix": "/api/products",
+      "line": 46,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "productController.deleteProduct",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-057",
+      "method": "GET",
+      "path": "/api/products/get-products-by-id/:_id",
+      "subPath": "/get-products-by-id/:_id",
+      "routerFile": "src/routes/productRouter.js",
+      "mountPrefix": "/api/products",
+      "line": 54,
+      "group": "catalog",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "productController.getProductById",
+      "middlewares": [
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')"
+      ]
+    },
+    {
+      "id": "ROUTE-058",
+      "method": "POST",
+      "path": "/api/brands/create-brand",
+      "subPath": "/create-brand",
+      "routerFile": "src/routes/brandRouter.js",
+      "mountPrefix": "/api/brands",
+      "line": 9,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": "brandLogoUpload",
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.brandSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(validationSchemas.brandSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "brandController.createBrand",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin",
+        "brandLogoUpload",
+        "validationHandler.validate(validationSchemas.brandSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-059",
+      "method": "PUT",
+      "path": "/api/brands/update-brand/:_id",
+      "subPath": "/update-brand/:_id",
+      "routerFile": "src/routes/brandRouter.js",
+      "mountPrefix": "/api/brands",
+      "line": 17,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": "brandLogoUpload",
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "// A file is in req.file, not req.body: allow an empty text body only with a logo.\n(req, res, next) => validationHandler.validate(req.file ? validationSchemas.updateBrandSchema.min(0) : validationSchemas.updateBrandSchema)(req, res, next)",
+          "source": "body",
+          "code": "// A file is in req.file, not req.body: allow an empty text body only with a logo.\n(req, res, next) => validationHandler.validate(req.file ? validationSchemas.updateBrandSchema.min(0) : validationSchemas.updateBrandSchema)(req, res, next)",
+          "inferred": false
+        }
+      ],
+      "controller": "brandController.updateBrand",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireAdmin",
+        "brandLogoUpload",
+        "// A file is in req.file, not req.body: allow an empty text body only with a logo.\n(req, res, next) => validationHandler.validate(req.file ? validationSchemas.updateBrandSchema.min(0) : validationSchemas.updateBrandSchema)(req, res, next)"
+      ]
+    },
+    {
+      "id": "ROUTE-060",
+      "method": "DELETE",
+      "path": "/api/brands/delete-brand/:_id",
+      "subPath": "/delete-brand/:_id",
+      "routerFile": "src/routes/brandRouter.js",
+      "mountPrefix": "/api/brands",
+      "line": 30,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "brandController.deleteBrand",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-061",
+      "method": "GET",
+      "path": "/api/brands/merchant-options",
+      "subPath": "/merchant-options",
+      "routerFile": "src/routes/brandRouter.js",
+      "mountPrefix": "/api/brands",
+      "line": 38,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "async (req, res) => {\n  const data = await require('../models/User').find({\n    role: 'merchant',\n    isActive: {\n      $ne: false\n    }\n  }).select('_id name').sort({\n    name: 1\n  }).limit(500).lean();\n  res.set('Cache-Control', 'no-store');\n  res.json({\n    success: true,\n    data\n  });\n}",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-062",
+      "method": "GET",
+      "path": "/api/brands/manage/:_id",
+      "subPath": "/manage/:_id",
+      "routerFile": "src/routes/brandRouter.js",
+      "mountPrefix": "/api/brands",
+      "line": 53,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "brandController.getManagedBrand",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-063",
+      "method": "GET",
+      "path": "/api/brands/get-all-brands",
+      "subPath": "/get-all-brands",
+      "routerFile": "src/routes/brandRouter.js",
+      "mountPrefix": "/api/brands",
+      "line": 60,
+      "group": "catalog",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "brandController.getAllBrands",
+      "middlewares": []
+    },
+    {
+      "id": "ROUTE-064",
+      "method": "POST",
+      "path": "/api/categories/create-category",
+      "subPath": "/create-category",
+      "routerFile": "src/routes/categoryRouter.js",
+      "mountPrefix": "/api/categories",
+      "line": 9,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.categorySchema)",
+          "source": "body",
+          "code": "validationHandler.validate(validationSchemas.categorySchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "categoryController.createCategory",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin",
+        "validationHandler.validate(validationSchemas.categorySchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-065",
+      "method": "PUT",
+      "path": "/api/categories/update-category/:_id",
+      "subPath": "/update-category/:_id",
+      "routerFile": "src/routes/categoryRouter.js",
+      "mountPrefix": "/api/categories",
+      "line": 16,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validationHandler.validate(validationSchemas.updateCategorySchema)",
+          "source": "body",
+          "code": "validationHandler.validate(validationSchemas.updateCategorySchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "categoryController.updateCategory",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireAdmin",
+        "validationHandler.validate(validationSchemas.updateCategorySchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-066",
+      "method": "DELETE",
+      "path": "/api/categories/delete-category/:_id",
+      "subPath": "/delete-category/:_id",
+      "routerFile": "src/routes/categoryRouter.js",
+      "mountPrefix": "/api/categories",
+      "line": 24,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "categoryController.deleteCategory",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-067",
+      "method": "GET",
+      "path": "/api/categories/get-all-categories",
+      "subPath": "/get-all-categories",
+      "routerFile": "src/routes/categoryRouter.js",
+      "mountPrefix": "/api/categories",
+      "line": 31,
+      "group": "catalog",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "categoryController.getAllCategories",
+      "middlewares": []
+    },
+    {
+      "id": "ROUTE-068",
+      "method": "GET",
+      "path": "/api/categories/get-root-categories",
+      "subPath": "/get-root-categories",
+      "routerFile": "src/routes/categoryRouter.js",
+      "mountPrefix": "/api/categories",
+      "line": 32,
+      "group": "catalog",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "categoryController.getRootCategory",
+      "middlewares": []
+    },
+    {
+      "id": "ROUTE-069",
+      "method": "GET",
+      "path": "/api/categories/get-category-by-id/:_id",
+      "subPath": "/get-category-by-id/:_id",
+      "routerFile": "src/routes/categoryRouter.js",
+      "mountPrefix": "/api/categories",
+      "line": 33,
+      "group": "catalog",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "categoryController.getCategoryById",
+      "middlewares": [
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')"
+      ]
+    },
+    {
+      "id": "ROUTE-070",
+      "method": "GET",
+      "path": "/api/categories/get-products-by-category/:_id",
+      "subPath": "/get-products-by-category/:_id",
+      "routerFile": "src/routes/categoryRouter.js",
+      "mountPrefix": "/api/categories",
+      "line": 39,
+      "group": "catalog",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "categoryController.getProductsByCategory",
+      "middlewares": [
+        "validationHandler.validate(validationSchemas.idParamSchema, 'params')"
+      ]
+    },
+    {
+      "id": "ROUTE-071",
+      "method": "GET",
+      "path": "/api/categories/get-root-category",
+      "subPath": "/get-root-category",
+      "routerFile": "src/routes/categoryRouter.js",
+      "mountPrefix": "/api/categories",
+      "line": 45,
+      "group": "catalog",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "categoryController.getRootCategory",
+      "middlewares": []
+    },
+    {
+      "id": "ROUTE-072",
+      "method": "POST",
+      "path": "/api/subcribe-plans/create-subscription-template",
+      "subPath": "/create-subscription-template",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 16,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(createSubscriptionTemplateSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(createSubscriptionTemplateSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "subscriptionTemplateController.createTemplate",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin",
+        "validationHandler.validate(createSubscriptionTemplateSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-073",
+      "method": "GET",
+      "path": "/api/subcribe-plans/all-subscription-templates",
+      "subPath": "/all-subscription-templates",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 25,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "subscriptionTemplateController.getAllTemplates",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-074",
+      "method": "GET",
+      "path": "/api/subcribe-plans/get-subscription-template/:id",
+      "subPath": "/get-subscription-template/:id",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 33,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "subscriptionTemplateController.getTemplateById",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-075",
+      "method": "PATCH",
+      "path": "/api/subcribe-plans/update-subscription-template/:id",
+      "subPath": "/update-subscription-template/:id",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 41,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(updateSubscriptionTemplateSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(updateSubscriptionTemplateSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "subscriptionTemplateController.updateTemplate",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin",
+        "validationHandler.validate(updateSubscriptionTemplateSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-076",
+      "method": "DELETE",
+      "path": "/api/subcribe-plans/delete-subscription-template/:id",
+      "subPath": "/delete-subscription-template/:id",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 50,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "subscriptionTemplateController.deleteTemplate",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-077",
+      "method": "GET",
+      "path": "/api/subcribe-plans/get-active-subscribe",
+      "subPath": "/get-active-subscribe",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 60,
+      "group": "subscriptions",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "subscriptionTemplateController.getActiveTemplates",
+      "middlewares": []
+    },
+    {
+      "id": "ROUTE-078",
+      "method": "POST",
+      "path": "/api/subcribe-plans/user-subscribe",
+      "subPath": "/user-subscribe",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 63,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "customer",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(subscribeToTemplateSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(subscribeToTemplateSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "userSubscriptionController.subscribeToTemplate",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.customerCheckoutMiddleware",
+        "validationHandler.validate(subscribeToTemplateSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-079",
+      "method": "GET",
+      "path": "/api/subcribe-plans/my-subscriptions",
+      "subPath": "/my-subscriptions",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 72,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "userSubscriptionController.getUserSubscriptions",
+      "middlewares": [
+        "authMiddleware.authenticate"
+      ]
+    },
+    {
+      "id": "ROUTE-080",
+      "method": "GET",
+      "path": "/api/subcribe-plans/my-subscriptions/:id",
+      "subPath": "/my-subscriptions/:id",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 79,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "userSubscriptionController.getSubscriptionById",
+      "middlewares": [
+        "authMiddleware.authenticate"
+      ]
+    },
+    {
+      "id": "ROUTE-081",
+      "method": "PATCH",
+      "path": "/api/subcribe-plans/my-subscriptions/:id/cancel-at-end",
+      "subPath": "/my-subscriptions/:id/cancel-at-end",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 86,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "userSubscriptionController.cancelAtPeriodEnd",
+      "middlewares": [
+        "authMiddleware.authenticate"
+      ]
+    },
+    {
+      "id": "ROUTE-082",
+      "method": "PATCH",
+      "path": "/api/subcribe-plans/my-subscriptions/:id/cancel-immediately",
+      "subPath": "/my-subscriptions/:id/cancel-immediately",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 93,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "userSubscriptionController.cancelImmediately",
+      "middlewares": [
+        "authMiddleware.authenticate"
+      ]
+    },
+    {
+      "id": "ROUTE-083",
+      "method": "GET",
+      "path": "/api/subcribe-plans/admin-all-subscriptions",
+      "subPath": "/admin-all-subscriptions",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 102,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "userSubscriptionController.getAllSubscriptions",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-084",
+      "method": "GET",
+      "path": "/api/subcribe-plans/admin-subscriptions/user/:userId",
+      "subPath": "/admin-subscriptions/user/:userId",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 110,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "userSubscriptionController.getSubscriptionsByUserId",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-085",
+      "method": "POST",
+      "path": "/api/subcribe-plans/process-deliveries",
+      "subPath": "/process-deliveries",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 120,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "userSubscriptionController.triggerDeliveryProcessing",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-086",
+      "method": "GET",
+      "path": "/api/subcribe-plans/today-deliveries",
+      "subPath": "/today-deliveries",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 130,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "userSubscriptionController.getTodayDeliveries",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-087",
+      "method": "GET",
+      "path": "/api/subcribe-plans/my-today-deliveries",
+      "subPath": "/my-today-deliveries",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 138,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "userSubscriptionController.getMyTodayDeliveries",
+      "middlewares": [
+        "authMiddleware.authenticate"
+      ]
+    },
+    {
+      "id": "ROUTE-088",
+      "method": "POST",
+      "path": "/api/subcribe-plans/fulfillments/:_id/dispatch",
+      "subPath": "/fulfillments/:_id/dispatch",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 147,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validationHandler.validate(joi.object({\n  trackingReference: joi.string().trim().min(3).max(150).required()\n}))",
+          "source": "body",
+          "code": "validationHandler.validate(joi.object({\n  trackingReference: joi.string().trim().min(3).max(150).required()\n}))",
+          "inferred": false
+        }
+      ],
+      "controller": "userSubscriptionController.dispatchFulfillment",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')",
+        "authMiddleware.requireAdmin",
+        "validationHandler.validate(joi.object({\n  trackingReference: joi.string().trim().min(3).max(150).required()\n}))"
+      ]
+    },
+    {
+      "id": "ROUTE-089",
+      "method": "POST",
+      "path": "/api/subcribe-plans/fulfillments/:_id/deliver",
+      "subPath": "/fulfillments/:_id/deliver",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 157,
+      "group": "subscriptions",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "userSubscriptionController.deliverFulfillment",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-090",
+      "method": "GET",
+      "path": "/api/subcribe-plans/pending-refunds",
+      "subPath": "/pending-refunds",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 164,
+      "group": "payments",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "userSubscriptionController.pendingRefunds",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-091",
+      "method": "POST",
+      "path": "/api/subcribe-plans/refunds/:_id/complete",
+      "subPath": "/refunds/:_id/complete",
+      "routerFile": "src/routes/subcribePlanRouter.js",
+      "mountPrefix": "/api/subcribe-plans",
+      "line": 165,
+      "group": "payments",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validationHandler.validate(refundSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(refundSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "userSubscriptionController.completeRefund",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')",
+        "authMiddleware.requireAdmin",
+        "validationHandler.validate(refundSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-092",
+      "method": "GET",
+      "path": "/api/carts/get-cart/:_id",
+      "subPath": "/get-cart/:_id",
+      "routerFile": "src/routes/cartRouter.js",
+      "mountPrefix": "/api/carts",
+      "line": 14,
+      "group": "cart",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "cartController.getCartByUser",
+      "middlewares": [
+        "authMiddleware.authenticate"
+      ]
+    },
+    {
+      "id": "ROUTE-093",
+      "method": "GET",
+      "path": "/api/carts/get-all-cart",
+      "subPath": "/get-all-cart",
+      "routerFile": "src/routes/cartRouter.js",
+      "mountPrefix": "/api/carts",
+      "line": 15,
+      "group": "cart",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "cartController.getAllCart",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-094",
+      "method": "POST",
+      "path": "/api/carts/add-to-cart",
+      "subPath": "/add-to-cart",
+      "routerFile": "src/routes/cartRouter.js",
+      "mountPrefix": "/api/carts",
+      "line": 21,
+      "group": "cart",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(addToCartSchema, 'body')",
+          "source": "body",
+          "code": "validationHandler.validate(addToCartSchema, 'body')",
+          "inferred": false
+        }
+      ],
+      "controller": "cartController.addToCart",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(addToCartSchema, 'body')"
+      ]
+    },
+    {
+      "id": "ROUTE-095",
+      "method": "PUT",
+      "path": "/api/carts/sync",
+      "subPath": "/sync",
+      "routerFile": "src/routes/cartRouter.js",
+      "mountPrefix": "/api/carts",
+      "line": 28,
+      "group": "cart",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(syncCartSchema, 'body')",
+          "source": "body",
+          "code": "validationHandler.validate(syncCartSchema, 'body')",
+          "inferred": false
+        }
+      ],
+      "controller": "cartController.syncCart",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(syncCartSchema, 'body')"
+      ]
+    },
+    {
+      "id": "ROUTE-096",
+      "method": "PUT",
+      "path": "/api/carts/update-cart/:_id",
+      "subPath": "/update-cart/:_id",
+      "routerFile": "src/routes/cartRouter.js",
+      "mountPrefix": "/api/carts",
+      "line": 34,
+      "group": "cart",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validationHandler.validate(updateCartSchema, 'body')",
+          "source": "body",
+          "code": "validationHandler.validate(updateCartSchema, 'body')",
+          "inferred": false
+        }
+      ],
+      "controller": "cartController.updateCart",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')",
+        "validationHandler.validate(updateCartSchema, 'body')"
+      ]
+    },
+    {
+      "id": "ROUTE-097",
+      "method": "DELETE",
+      "path": "/api/carts/delete-from-cart/:_id",
+      "subPath": "/delete-from-cart/:_id",
+      "routerFile": "src/routes/cartRouter.js",
+      "mountPrefix": "/api/carts",
+      "line": 41,
+      "group": "cart",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "cartController.deleteFromCart",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')"
+      ]
+    },
+    {
+      "id": "ROUTE-098",
+      "method": "POST",
+      "path": "/api/carts/add-subscribe-plan-to-cart",
+      "subPath": "/add-subscribe-plan-to-cart",
+      "routerFile": "src/routes/cartRouter.js",
+      "mountPrefix": "/api/carts",
+      "line": 48,
+      "group": "cart",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(subscriptionCartSchema, 'body')",
+          "source": "body",
+          "code": "validationHandler.validate(subscriptionCartSchema, 'body')",
+          "inferred": false
+        }
+      ],
+      "controller": "cartController.addSubscribeCart",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(subscriptionCartSchema, 'body')"
+      ]
+    },
+    {
+      "id": "ROUTE-099",
+      "method": "PUT",
+      "path": "/api/carts/update-subscribe-cart",
+      "subPath": "/update-subscribe-cart",
+      "routerFile": "src/routes/cartRouter.js",
+      "mountPrefix": "/api/carts",
+      "line": 54,
+      "group": "cart",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(subscriptionCartSchema, 'body')",
+          "source": "body",
+          "code": "validationHandler.validate(subscriptionCartSchema, 'body')",
+          "inferred": false
+        }
+      ],
+      "controller": "cartController.updateSubscribeCart",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(subscriptionCartSchema, 'body')"
+      ]
+    },
+    {
+      "id": "ROUTE-100",
+      "method": "DELETE",
+      "path": "/api/carts/delete-from-subscribe-cart/:_id",
+      "subPath": "/delete-from-subscribe-cart/:_id",
+      "routerFile": "src/routes/cartRouter.js",
+      "mountPrefix": "/api/carts",
+      "line": 60,
+      "group": "cart",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "cartController.deleteFromSubscribeCart",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')"
+      ]
+    },
+    {
+      "id": "ROUTE-101",
+      "method": "GET",
+      "path": "/api/carts/get-subscribe-cart/:_id",
+      "subPath": "/get-subscribe-cart/:_id",
+      "routerFile": "src/routes/cartRouter.js",
+      "mountPrefix": "/api/carts",
+      "line": 67,
+      "group": "cart",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "cartController.getSubscribeCartByUser",
+      "middlewares": [
+        "authMiddleware.authenticate"
+      ]
+    },
+    {
+      "id": "ROUTE-102",
+      "method": "POST",
+      "path": "/api/checkout/quote",
+      "subPath": "/quote",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 22,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(quoteSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(quoteSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "checkOutController.quote",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(quoteSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-103",
+      "method": "POST",
+      "path": "/api/checkout/resolve-inventory/:_id",
+      "subPath": "/resolve-inventory/:_id",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 28,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "checkOutController.resolveInventoryHold",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-104",
+      "method": "GET",
+      "path": "/api/checkout/payment-events",
+      "subPath": "/payment-events",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 35,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "checkOutController.listPaymentEvents",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-105",
+      "method": "POST",
+      "path": "/api/checkout/sessions",
+      "subPath": "/sessions",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 43,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "customer",
+      "limiters": [
+        "checkoutLimiter"
+      ],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(createSessionSchema, 'body')",
+          "source": "body",
+          "code": "validationHandler.validate(createSessionSchema, 'body')",
+          "inferred": false
+        }
+      ],
+      "controller": "(req, res, next) => checkOutController.createSession(req, res, next)",
+      "middlewares": [
+        "checkoutLimiter",
+        "authMiddleware.authenticate",
+        "authMiddleware.customerCheckoutMiddleware",
+        "validationHandler.validate(createSessionSchema, 'body')"
+      ]
+    },
+    {
+      "id": "ROUTE-106",
+      "method": "GET",
+      "path": "/api/checkout/sessions/:id",
+      "subPath": "/sessions/:id",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 52,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(sessionIdParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(sessionIdParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "(req, res, next) => checkOutController.getSession(req, res, next)",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(sessionIdParamSchema, 'params')"
+      ]
+    },
+    {
+      "id": "ROUTE-107",
+      "method": "POST",
+      "path": "/api/checkout/sessions/:id/cancel",
+      "subPath": "/sessions/:id/cancel",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 59,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(sessionIdParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(sessionIdParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validationHandler.validate(cancelSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(cancelSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "(req, res, next) => checkOutController.cancelSession(req, res, next)",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(sessionIdParamSchema, 'params')",
+        "validationHandler.validate(cancelSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-108",
+      "method": "POST",
+      "path": "/api/checkout/check-out",
+      "subPath": "/check-out",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 68,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "customer",
+      "limiters": [
+        "checkoutLimiter"
+      ],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(checkoutSchema, 'body')",
+          "source": "body",
+          "code": "validationHandler.validate(checkoutSchema, 'body')",
+          "inferred": false
+        }
+      ],
+      "controller": "(req, res, next) => checkOutController.checkOut(req, res, next)",
+      "middlewares": [
+        "checkoutLimiter",
+        "authMiddleware.authenticate",
+        "authMiddleware.customerCheckoutMiddleware",
+        "validationHandler.validate(checkoutSchema, 'body')"
+      ]
+    },
+    {
+      "id": "ROUTE-109",
+      "method": "GET",
+      "path": "/api/checkout/order-status/:paymentCode",
+      "subPath": "/order-status/:paymentCode",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 78,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(paymentCodeParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(paymentCodeParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "(req, res, next) => checkOutController.getOrderStatus(req, res, next)",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(paymentCodeParamSchema, 'params')"
+      ]
+    },
+    {
+      "id": "ROUTE-110",
+      "method": "POST",
+      "path": "/api/checkout/sepay-webhook",
+      "subPath": "/sepay-webhook",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 85,
+      "group": "payments",
+      "auth": "verifyApiKey",
+      "role": "none",
+      "limiters": [
+        "webhookFloodLimiter",
+        "webhookLimiter"
+      ],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(sepayWebhookSchema, 'body')",
+          "source": "body",
+          "code": "validationHandler.validate(sepayWebhookSchema, 'body')",
+          "inferred": false
+        }
+      ],
+      "controller": "(req, res, next) => checkOutController.sepayWebhook(req, res, next)",
+      "middlewares": [
+        "webhookFloodLimiter",
+        "sepayAuth.verifyApiKey",
+        "webhookLimiter",
+        "validationHandler.validate(sepayWebhookSchema, 'body')"
+      ]
+    },
+    {
+      "id": "ROUTE-111",
+      "method": "POST",
+      "path": "/api/checkout/cancel-session/:paymentCode",
+      "subPath": "/cancel-session/:paymentCode",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 95,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(paymentCodeParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(paymentCodeParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validationHandler.validate(cancelSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(cancelSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "(req, res, next) => checkOutController.cancelSession(req, res, next)",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(paymentCodeParamSchema, 'params')",
+        "validationHandler.validate(cancelSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-112",
+      "method": "POST",
+      "path": "/api/checkout/cancel/:_id",
+      "subPath": "/cancel/:_id",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 104,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validationHandler.validate(cancelSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(cancelSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "(req, res, next) => checkOutController.cancelOrder(req, res, next)",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')",
+        "validationHandler.validate(cancelSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-113",
+      "method": "POST",
+      "path": "/api/checkout/confirm-cod/:_id",
+      "subPath": "/confirm-cod/:_id",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 113,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "(req, res, next) => checkOutController.confirmCodOrder(req, res, next)",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-114",
+      "method": "POST",
+      "path": "/api/checkout/mark-cod-delivered/:_id",
+      "subPath": "/mark-cod-delivered/:_id",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 122,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "(req, res, next) => checkOutController.markCodDelivered(req, res, next)",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-115",
+      "method": "GET",
+      "path": "/api/checkout/pending-refunds",
+      "subPath": "/pending-refunds",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 131,
+      "group": "payments",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "(req, res, next) => checkOutController.getPendingRefunds(req, res, next)",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-116",
+      "method": "POST",
+      "path": "/api/checkout/complete-refund/:_id",
+      "subPath": "/complete-refund/:_id",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 139,
+      "group": "payments",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validationHandler.validate(refundSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(refundSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "(req, res, next) => checkOutController.completeRefund(req, res, next)",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')",
+        "authMiddleware.requireAdmin",
+        "validationHandler.validate(refundSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-117",
+      "method": "GET",
+      "path": "/api/checkout/attempts/:kind/:key",
+      "subPath": "/attempts/:kind/:key",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 174,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [
+        "attemptIpLimiter",
+        "attemptUserLimiter"
+      ],
+      "upload": null,
+      "validation": [],
+      "controller": "attemptHandler(false)",
+      "middlewares": [
+        "attemptIpLimiter",
+        "authMiddleware.authenticate",
+        "attemptUserLimiter"
+      ]
+    },
+    {
+      "id": "ROUTE-118",
+      "method": "POST",
+      "path": "/api/checkout/attempts/:kind/:key/terminate",
+      "subPath": "/attempts/:kind/:key/terminate",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 175,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [
+        "attemptIpLimiter",
+        "attemptUserLimiter"
+      ],
+      "upload": null,
+      "validation": [],
+      "controller": "attemptHandler(true)",
+      "middlewares": [
+        "attemptIpLimiter",
+        "authMiddleware.authenticate",
+        "attemptUserLimiter"
+      ]
+    },
+    {
+      "id": "ROUTE-119",
+      "method": "POST",
+      "path": "/api/checkout/attempts/products/:key/terminate-with-body",
+      "subPath": "/attempts/products/:key/terminate-with-body",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 184,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [
+        "attemptIpLimiter",
+        "attemptUserLimiter"
+      ],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(schema)",
+          "source": "body",
+          "code": "validationHandler.validate(schema)",
+          "inferred": false
+        }
+      ],
+      "controller": "async (req, res, next) => {\n  try {\n    const {\n      key\n    } = req.params;\n    if (!/^[A-Za-z0-9_-]{16,128}$/.test(key)) return res.status(400).json({\n      success: false,\n      code: 'INVALID_ATTEMPT_REFERENCE'\n    });\n    const hash = require('../services/checkoutLifecycle').requestHash(req.validatedBody);\n    const data = await require('../services/checkoutAttemptService').resolve(req.userId, kind, key, hash, true);\n    res.json({\n      success: true,\n      data: {\n        key,\n        hash,\n        ...data\n      }\n    });\n  } catch (err) {\n    next(err);\n  }\n}",
+      "middlewares": [
+        "attemptIpLimiter",
+        "authMiddleware.authenticate",
+        "attemptUserLimiter",
+        "validationHandler.validate(schema)"
+      ]
+    },
+    {
+      "id": "ROUTE-120",
+      "method": "POST",
+      "path": "/api/checkout/attempts/subscription/:key/terminate-with-body",
+      "subPath": "/attempts/subscription/:key/terminate-with-body",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 184,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [
+        "attemptIpLimiter",
+        "attemptUserLimiter"
+      ],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(schema)",
+          "source": "body",
+          "code": "validationHandler.validate(schema)",
+          "inferred": false
+        }
+      ],
+      "controller": "async (req, res, next) => {\n  try {\n    const {\n      key\n    } = req.params;\n    if (!/^[A-Za-z0-9_-]{16,128}$/.test(key)) return res.status(400).json({\n      success: false,\n      code: 'INVALID_ATTEMPT_REFERENCE'\n    });\n    const hash = require('../services/checkoutLifecycle').requestHash(req.validatedBody);\n    const data = await require('../services/checkoutAttemptService').resolve(req.userId, kind, key, hash, true);\n    res.json({\n      success: true,\n      data: {\n        key,\n        hash,\n        ...data\n      }\n    });\n  } catch (err) {\n    next(err);\n  }\n}",
+      "middlewares": [
+        "attemptIpLimiter",
+        "authMiddleware.authenticate",
+        "attemptUserLimiter",
+        "validationHandler.validate(schema)"
+      ]
+    },
+    {
+      "id": "ROUTE-121",
+      "method": "POST",
+      "path": "/api/checkout/attempts/products/prepare",
+      "subPath": "/attempts/products/prepare",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 206,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "customer",
+      "limiters": [
+        "attemptIpLimiter",
+        "attemptUserLimiter"
+      ],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(schema)",
+          "source": "body",
+          "code": "validationHandler.validate(schema)",
+          "inferred": false
+        }
+      ],
+      "controller": "async (req, res, next) => {\n  try {\n    const key = require('../utils/idempotencyKey')(req);\n    const hash = require('../services/checkoutLifecycle').requestHash(req.validatedBody);\n    const legacy = await require('../services/checkoutLifecycle').replay(req.userId, key, hash, null, kind);\n    const attempt = legacy || (await require('../services/checkoutAttemptService').prepare(req.userId, kind, key, hash, req.validatedBody));\n    res.json({\n      success: true,\n      data: {\n        key,\n        hash,\n        state: legacy ? 'created' : attempt.state,\n        address: attempt.address,\n        addressHash: attempt.address ? require('../services/checkoutLifecycle').requestHash(attempt.address) : undefined,\n        result: attempt.result\n      }\n    });\n  } catch (err) {\n    next(err);\n  }\n}",
+      "middlewares": [
+        "attemptIpLimiter",
+        "authMiddleware.authenticate",
+        "attemptUserLimiter",
+        "authMiddleware.customerCheckoutMiddleware",
+        "validationHandler.validate(schema)"
+      ]
+    },
+    {
+      "id": "ROUTE-122",
+      "method": "POST",
+      "path": "/api/checkout/attempts/subscription/prepare",
+      "subPath": "/attempts/subscription/prepare",
+      "routerFile": "src/routes/checkOutRouter.js",
+      "mountPrefix": "/api/checkout",
+      "line": 206,
+      "group": "checkout",
+      "auth": "authenticate",
+      "role": "customer",
+      "limiters": [
+        "attemptIpLimiter",
+        "attemptUserLimiter"
+      ],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(schema)",
+          "source": "body",
+          "code": "validationHandler.validate(schema)",
+          "inferred": false
+        }
+      ],
+      "controller": "async (req, res, next) => {\n  try {\n    const key = require('../utils/idempotencyKey')(req);\n    const hash = require('../services/checkoutLifecycle').requestHash(req.validatedBody);\n    const legacy = await require('../services/checkoutLifecycle').replay(req.userId, key, hash, null, kind);\n    const attempt = legacy || (await require('../services/checkoutAttemptService').prepare(req.userId, kind, key, hash, req.validatedBody));\n    res.json({\n      success: true,\n      data: {\n        key,\n        hash,\n        state: legacy ? 'created' : attempt.state,\n        address: attempt.address,\n        addressHash: attempt.address ? require('../services/checkoutLifecycle').requestHash(attempt.address) : undefined,\n        result: attempt.result\n      }\n    });\n  } catch (err) {\n    next(err);\n  }\n}",
+      "middlewares": [
+        "attemptIpLimiter",
+        "authMiddleware.authenticate",
+        "attemptUserLimiter",
+        "authMiddleware.customerCheckoutMiddleware",
+        "validationHandler.validate(schema)"
+      ]
+    },
+    {
+      "id": "ROUTE-123",
+      "method": "POST",
+      "path": "/api/boxes/create-box",
+      "subPath": "/create-box",
+      "routerFile": "src/routes/boxRouter.js",
+      "mountPrefix": "/api/boxes",
+      "line": 11,
+      "group": "boxes",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": "upload.boxUpload.array('images', 10)",
+      "validation": [
+        {
+          "schema": "validateHandler.validate(validationSchemas.createBoxSchema)",
+          "source": "body",
+          "code": "validateHandler.validate(validationSchemas.createBoxSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "boxController.createBox",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin",
+        "upload.boxUpload.array('images', 10)",
+        "validateHandler.validate(validationSchemas.createBoxSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-124",
+      "method": "GET",
+      "path": "/api/boxes/get-all-box",
+      "subPath": "/get-all-box",
+      "routerFile": "src/routes/boxRouter.js",
+      "mountPrefix": "/api/boxes",
+      "line": 20,
+      "group": "boxes",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "boxController.getAllBoxes",
+      "middlewares": []
+    },
+    {
+      "id": "ROUTE-125",
+      "method": "GET",
+      "path": "/api/boxes/public/:_id",
+      "subPath": "/public/:_id",
+      "routerFile": "src/routes/boxRouter.js",
+      "mountPrefix": "/api/boxes",
+      "line": 21,
+      "group": "boxes",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validateHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validateHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "boxController.getPublicBox",
+      "middlewares": [
+        "validateHandler.validate(validationSchemas.idParamSchema, 'params')"
+      ]
+    },
+    {
+      "id": "ROUTE-126",
+      "method": "GET",
+      "path": "/api/boxes/get-box-by-id/:_id",
+      "subPath": "/get-box-by-id/:_id",
+      "routerFile": "src/routes/boxRouter.js",
+      "mountPrefix": "/api/boxes",
+      "line": 27,
+      "group": "boxes",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "boxController.getBoxById",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-127",
+      "method": "PUT",
+      "path": "/api/boxes/update-box/:_id",
+      "subPath": "/update-box/:_id",
+      "routerFile": "src/routes/boxRouter.js",
+      "mountPrefix": "/api/boxes",
+      "line": 34,
+      "group": "boxes",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": "upload.boxUpload.array('images', 10)",
+      "validation": [
+        {
+          "schema": "validateHandler.validate(validationSchemas.updateBoxSchema)",
+          "source": "body",
+          "code": "validateHandler.validate(validationSchemas.updateBoxSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "boxController.updateBox",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin",
+        "upload.boxUpload.array('images', 10)",
+        "validateHandler.validate(validationSchemas.updateBoxSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-128",
+      "method": "PATCH",
+      "path": "/api/boxes/adjust-stock/:_id",
+      "subPath": "/adjust-stock/:_id",
+      "routerFile": "src/routes/boxRouter.js",
+      "mountPrefix": "/api/boxes",
+      "line": 43,
+      "group": "boxes",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validateHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "source": "params",
+          "code": "validateHandler.validate(validationSchemas.idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validateHandler.validate(validationSchemas.adjustStockSchema)",
+          "source": "body",
+          "code": "validateHandler.validate(validationSchemas.adjustStockSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "boxController.adjustStock",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validateHandler.validate(validationSchemas.idParamSchema, 'params')",
+        "authMiddleware.requireAdmin",
+        "validateHandler.validate(validationSchemas.adjustStockSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-129",
+      "method": "DELETE",
+      "path": "/api/boxes/delete-box/:_id",
+      "subPath": "/delete-box/:_id",
+      "routerFile": "src/routes/boxRouter.js",
+      "mountPrefix": "/api/boxes",
+      "line": 52,
+      "group": "boxes",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "boxController.deleteBox",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-130",
+      "method": "GET",
+      "path": "/api/boxes/get-products-in-box/:_id",
+      "subPath": "/get-products-in-box/:_id",
+      "routerFile": "src/routes/boxRouter.js",
+      "mountPrefix": "/api/boxes",
+      "line": 59,
+      "group": "boxes",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "boxController.getProductsInBox",
+      "middlewares": []
+    },
+    {
+      "id": "ROUTE-131",
+      "method": "GET",
+      "path": "/api/boxes/get-box-offer-discount-coupons",
+      "subPath": "/get-box-offer-discount-coupons",
+      "routerFile": "src/routes/boxRouter.js",
+      "mountPrefix": "/api/boxes",
+      "line": 61,
+      "group": "boxes",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "boxController.getBoxOfferDicountCoupons",
+      "middlewares": []
+    },
+    {
+      "id": "ROUTE-132",
+      "method": "GET",
+      "path": "/api/home/health",
+      "subPath": "/health",
+      "routerFile": "src/routes/homeRouter.js",
+      "mountPrefix": "/api/home",
+      "line": 10,
+      "group": "analytics/operations/health",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "require('../controllers/healthController').readiness",
+      "middlewares": []
+    },
+    {
+      "id": "ROUTE-133",
+      "method": "GET",
+      "path": "/api/home/live",
+      "subPath": "/live",
+      "routerFile": "src/routes/homeRouter.js",
+      "mountPrefix": "/api/home",
+      "line": 11,
+      "group": "analytics/operations/health",
+      "auth": "none",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "require('../controllers/healthController').liveness",
+      "middlewares": []
+    },
+    {
+      "id": "ROUTE-134",
+      "method": "POST",
+      "path": "/api/home/login",
+      "subPath": "/login",
+      "routerFile": "src/routes/homeRouter.js",
+      "mountPrefix": "/api/home",
+      "line": 13,
+      "group": "auth-users",
+      "auth": "none",
+      "role": "none",
+      "limiters": [
+        "authLimiter"
+      ],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.loginSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(validationSchemas.loginSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "authController.login",
+      "middlewares": [
+        "authLimiter",
+        "validationHandler.validate(validationSchemas.loginSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-135",
+      "method": "POST",
+      "path": "/api/home/refresh",
+      "subPath": "/refresh",
+      "routerFile": "src/routes/homeRouter.js",
+      "mountPrefix": "/api/home",
+      "line": 19,
+      "group": "auth-users",
+      "auth": "refreshToken (cookie/body)",
+      "role": "none",
+      "limiters": [
+        "refreshLimiter"
+      ],
+      "upload": null,
+      "validation": [],
+      "controller": "authController.refresh",
+      "middlewares": [
+        "refreshLimiter"
+      ]
+    },
+    {
+      "id": "ROUTE-136",
+      "method": "POST",
+      "path": "/api/home/logout",
+      "subPath": "/logout",
+      "routerFile": "src/routes/homeRouter.js",
+      "mountPrefix": "/api/home",
+      "line": 20,
+      "group": "auth-users",
+      "auth": "authenticate",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "authController.logout",
+      "middlewares": [
+        "auth.authenticate"
+      ]
+    },
+    {
+      "id": "ROUTE-137",
+      "method": "POST",
+      "path": "/api/home/forgot-password",
+      "subPath": "/forgot-password",
+      "routerFile": "src/routes/homeRouter.js",
+      "mountPrefix": "/api/home",
+      "line": 21,
+      "group": "auth-users",
+      "auth": "none",
+      "role": "none",
+      "limiters": [
+        "authLimiter"
+      ],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.forgotPasswordSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(validationSchemas.forgotPasswordSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "authController.forgotPassword",
+      "middlewares": [
+        "authLimiter",
+        "validationHandler.validate(validationSchemas.forgotPasswordSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-138",
+      "method": "POST",
+      "path": "/api/home/reset-password",
+      "subPath": "/reset-password",
+      "routerFile": "src/routes/homeRouter.js",
+      "mountPrefix": "/api/home",
+      "line": 27,
+      "group": "auth-users",
+      "auth": "none",
+      "role": "none",
+      "limiters": [
+        "authLimiter"
+      ],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(validationSchemas.resetPasswordSchema)",
+          "source": "body",
+          "code": "validationHandler.validate(validationSchemas.resetPasswordSchema)",
+          "inferred": false
+        }
+      ],
+      "controller": "authController.resetPassword",
+      "middlewares": [
+        "authLimiter",
+        "validationHandler.validate(validationSchemas.resetPasswordSchema)"
+      ]
+    },
+    {
+      "id": "ROUTE-139",
+      "method": "GET",
+      "path": "/api/admin/notifications/stream-ticket",
+      "subPath": "/stream-ticket",
+      "routerFile": "src/routes/notificationRouter.js",
+      "mountPrefix": "/api/admin/notifications",
+      "line": 8,
+      "group": "notifications",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [
+        "require('../middleware/rateLimiter').ticketLimiter"
+      ],
+      "upload": null,
+      "validation": [],
+      "controller": "notificationController.issueStreamTicket",
+      "middlewares": [
+        "require('../middleware/rateLimiter').ticketLimiter",
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-140",
+      "method": "GET",
+      "path": "/api/admin/notifications/stream",
+      "subPath": "/stream",
+      "routerFile": "src/routes/notificationRouter.js",
+      "mountPrefix": "/api/admin/notifications",
+      "line": 16,
+      "group": "notifications",
+      "auth": "stream-ticket (query)",
+      "role": "none",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "notificationController.streamNotifications",
+      "middlewares": []
+    },
+    {
+      "id": "ROUTE-141",
+      "method": "GET",
+      "path": "/api/admin/notifications",
+      "subPath": "/",
+      "routerFile": "src/routes/notificationRouter.js",
+      "mountPrefix": "/api/admin/notifications",
+      "line": 18,
+      "group": "notifications",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "notificationController.getNotifications",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-142",
+      "method": "PATCH",
+      "path": "/api/admin/notifications/mark-all-read",
+      "subPath": "/mark-all-read",
+      "routerFile": "src/routes/notificationRouter.js",
+      "mountPrefix": "/api/admin/notifications",
+      "line": 25,
+      "group": "notifications",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "notificationController.markAllAsRead",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-143",
+      "method": "PATCH",
+      "path": "/api/admin/notifications/:_id/mark-read",
+      "subPath": "/:_id/mark-read",
+      "routerFile": "src/routes/notificationRouter.js",
+      "mountPrefix": "/api/admin/notifications",
+      "line": 32,
+      "group": "notifications",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "notificationController.markAsRead",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-144",
+      "method": "GET",
+      "path": "/api/admin/orders",
+      "subPath": "/",
+      "routerFile": "src/routes/orderRouter.js",
+      "mountPrefix": "/api/admin/orders",
+      "line": 11,
+      "group": "orders",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "orderAdminController.getAllOrders",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-145",
+      "method": "GET",
+      "path": "/api/admin/orders/:_id",
+      "subPath": "/:_id",
+      "routerFile": "src/routes/orderRouter.js",
+      "mountPrefix": "/api/admin/orders",
+      "line": 19,
+      "group": "orders",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "orderAdminController.getOrderById",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-146",
+      "method": "POST",
+      "path": "/api/admin/orders/:_id/status",
+      "subPath": "/:_id/status",
+      "routerFile": "src/routes/orderRouter.js",
+      "mountPrefix": "/api/admin/orders",
+      "line": 30,
+      "group": "orders",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validationHandler.validate(orderStatusUpdateSchema, 'body')",
+          "source": "body",
+          "code": "validationHandler.validate(orderStatusUpdateSchema, 'body')",
+          "inferred": false
+        }
+      ],
+      "controller": "orderAdminController.updateOrderStatus",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')",
+        "authMiddleware.requireAdmin",
+        "validationHandler.validate(orderStatusUpdateSchema, 'body')"
+      ]
+    },
+    {
+      "id": "ROUTE-147",
+      "method": "POST",
+      "path": "/api/coupons/create-coupon",
+      "subPath": "/create-coupon",
+      "routerFile": "src/routes/couponRouter.js",
+      "mountPrefix": "/api/coupons",
+      "line": 12,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(couponSchema, 'body')",
+          "source": "body",
+          "code": "validationHandler.validate(couponSchema, 'body')",
+          "inferred": false
+        }
+      ],
+      "controller": "couponController.createCoupon",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin",
+        "validationHandler.validate(couponSchema, 'body')"
+      ]
+    },
+    {
+      "id": "ROUTE-148",
+      "method": "GET",
+      "path": "/api/coupons/get-all-coupons",
+      "subPath": "/get-all-coupons",
+      "routerFile": "src/routes/couponRouter.js",
+      "mountPrefix": "/api/coupons",
+      "line": 20,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [],
+      "controller": "couponController.getAllCoupons",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "authMiddleware.requireAdmin"
+      ]
+    },
+    {
+      "id": "ROUTE-149",
+      "method": "PUT",
+      "path": "/api/coupons/update-coupon/:_id",
+      "subPath": "/update-coupon/:_id",
+      "routerFile": "src/routes/couponRouter.js",
+      "mountPrefix": "/api/coupons",
+      "line": 27,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        },
+        {
+          "schema": "validationHandler.validate(updateCouponSchema, 'body')",
+          "source": "body",
+          "code": "validationHandler.validate(updateCouponSchema, 'body')",
+          "inferred": false
+        }
+      ],
+      "controller": "couponController.updateCoupon",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')",
+        "authMiddleware.requireAdmin",
+        "validationHandler.validate(updateCouponSchema, 'body')"
+      ]
+    },
+    {
+      "id": "ROUTE-150",
+      "method": "DELETE",
+      "path": "/api/coupons/delete-coupon/:_id",
+      "subPath": "/delete-coupon/:_id",
+      "routerFile": "src/routes/couponRouter.js",
+      "mountPrefix": "/api/coupons",
+      "line": 36,
+      "group": "catalog",
+      "auth": "authenticate",
+      "role": "admin",
+      "limiters": [],
+      "upload": null,
+      "validation": [
+        {
+          "schema": "validationHandler.validate(idParamSchema, 'params')",
+          "source": "params",
+          "code": "validationHandler.validate(idParamSchema, 'params')",
+          "inferred": false
+        }
+      ],
+      "controller": "couponController.deleteCoupon",
+      "middlewares": [
+        "authMiddleware.authenticate",
+        "validationHandler.validate(idParamSchema, 'params')",
+        "authMiddleware.requireAdmin"
+      ]
+    }
+  ]
+}

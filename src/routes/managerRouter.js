@@ -6,6 +6,9 @@ const upload = require('../middleware/uploadMiddleware');
 const catalog = require('../services/managerCatalogService');
 const product = require('../controllers/productController');
 const controller = require('../controllers/managerController');
+const reviewController = require('../controllers/reviewController');
+const validationHandler = require('../middleware/validationHandler');
+const reviewSchemas = require('../middleware/reviewSchemas');
 const { AUTH_READ_TIMEOUT_MS } = require('../config/authReadPolicy');
 const router = express.Router();
 router.use(auth.authenticate, (req, res, next) => {
@@ -186,4 +189,18 @@ router.post(
   validate(schemas.orderStatus),
   controller.orderStatus,
 );
+router.get(
+  '/reviews',
+  auth.requireMerchant,
+  validationHandler.validate(reviewSchemas.listManagerReviewsQuery, 'query'),
+  reviewController.listForMerchant,
+);
+router.post(
+  '/reviews/:id/reply',
+  id,
+  auth.requireMerchant,
+  validate(reviewSchemas.replySchema),
+  reviewController.replyAsMerchant,
+);
+router.delete('/reviews/:id/reply', id, auth.requireMerchant, reviewController.deleteMerchantReply);
 module.exports = router;

@@ -36,3 +36,9 @@ module.exports.boxUpload = multer({
   limits: { fileSize: 5 * 1024 * 1024, files: 10 },
   fileFilter,
 });
+// Product reviews allow up to five images, each at most 2 MB.
+module.exports.reviewUpload = multer({
+  storage,
+  limits: { fileSize: 2 * 1024 * 1024, files: 5 },
+  fileFilter,
+});

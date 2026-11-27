@@ -1,0 +1,5317 @@
+{
+  "meta": {
+    "totalRoutes": 150,
+    "generatedAt": "2026-11-23T01:42:28.077Z",
+    "sourceRoot": "src/"
+  },
+  "errorHandlingRules": {
+    "middleware": "src/middleware/errorHandler.js",
+    "envelope": {
+      "success": false,
+      "status": "number (400-599)",
+      "message": "string",
+      "requestId": "string (UUIDv4 từ req.id)",
+      "code": "string (chỉ có khi lỗi nghiệp vụ khớp /^(ATTEMPT_|ADDRESS_|IDEMPOTENCY_)/ hoặc INVALID_DELIVERY_ADDRESS)",
+      "errors": "array (chỉ có khi Joi/Mongoose validation error)",
+      "fields": "array (chỉ có khi INVALID_DELIVERY_ADDRESS)"
+    },
+    "productionMasking": {
+      "condition": "status >= 500 trong môi trường production hoặc staging",
+      "behavior": "Ghi đè message thành \"Lỗi hệ thống. Vui lòng thử lại.\", xóa bỏ details.code để chống rò rỉ cấu trúc nội bộ."
+    },
+    "infrastructureFailures": [
+      {
+        "dependency": "MongoDB",
+        "status": 503,
+        "message": "Database temporarily unavailable",
+        "classes": [
+          "MongoServerSelectionError",
+          "MongoNetworkError",
+          "MongoNetworkTimeoutError",
+          "MongoOperationTimeoutError",
+          "MongoPoolClearedError",
+          "PoolClearedOnNetworkError",
+          "MongoPoolClosedError",
+          "MongoWaitQueueTimeoutError",
+          "MongoTopologyClosedError",
+          "MongoServerClosedError",
+          "MongoClientClosedError"
+        ]
+      },
+      {
+        "dependency": "Redis",
+        "status": 503,
+        "message": "Shared security store unavailable",
+        "classes": [
+          "ConnectionTimeoutError",
+          "SocketTimeoutError",
+          "ClientClosedError",
+          "ClientOfflineError",
+          "DisconnectsClientError",
+          "SocketClosedUnexpectedlyError",
+          "RootNodesUnavailableError"
+        ]
+      }
+    ],
+    "standardHttpErrors": [
+      {
+        "status": 400,
+        "name": "Bad Request",
+        "reasons": [
+          "Joi validation failed",
+          "Malformed JSON body (entity.parse.failed)",
+          "ID không hợp lệ (CastError)",
+          "MulterError file upload"
+        ]
+      },
+      {
+        "status": 401,
+        "name": "Unauthorized",
+        "reasons": [
+          "No token provided",
+          "Invalid or expired token",
+          "Token has been revoked",
+          "Session revoked",
+          "Webhook API key invalid"
+        ]
+      },
+      {
+        "status": 403,
+        "name": "Forbidden",
+        "reasons": [
+          "Missing request verification header (CSRF X-TotMart-Request: 1)",
+          "Account is locked",
+          "Access denied! Admins only",
+          "Khu vực dành riêng cho merchant",
+          "Origin không được phép truy cập (CORS)"
+        ]
+      },
+      {
+        "status": 404,
+        "name": "Not Found",
+        "reasons": [
+          "Route not found",
+          "User not found",
+          "Order not found",
+          "Product/Box/Coupon not found"
+        ]
+      },
+      {
+        "status": 409,
+        "name": "Conflict",
+        "reasons": [
+          "Duplicate field value (E11000)",
+          "Dữ liệu vừa được thay đổi (VersionError)",
+          "Attempt fencing conflict",
+          "Idempotency kind conflict"
+        ]
+      },
+      {
+        "status": 413,
+        "name": "Payload Too Large",
+        "reasons": [
+          "Request body vượt quá limit 100kb (entity.too.large)"
+        ]
+      },
+      {
+        "status": 422,
+        "name": "Unprocessable Entity",
+        "reasons": [
+          "INVALID_DELIVERY_ADDRESS (thiếu trường địa chỉ hợp lệ)"
+        ]
+      },
+      {
+        "status": 429,
+        "name": "Too Many Requests",
+        "reasons": [
+          "Vượt rate limit authLimiter (10/15m), checkoutLimiter (30/15m), webhookLimiter (60/1m), attemptUserLimiter (30/m), ticketLimiter (10/m)"
+        ]
+      },
+      {
+        "status": 500,
+        "name": "Internal Server Error",
+        "reasons": [
+          "Unhandled exception trong controller/service (message hiển thị \"Lỗi hệ thống. Vui lòng thử lại.\" trên production)"
+        ]
+      },
+      {
+        "status": 503,
+        "name": "Service Unavailable",
+        "reasons": [
+          "Database hoặc Redis timeout/ngắt kết nối",
+          "Server đang boot (SERVER_STARTING)",
+          "Readiness probe thất bại"
+        ]
+      }
+    ]
+  },
+  "businessCodes": [
+    {
+      "code": "INVALID_ATTEMPT_REFERENCE",
+      "status": 400,
+      "message": "Malformed or invalid attempt key or kind",
+      "description": "Key hoặc kind không hợp lệ theo định dạng quy chuẩn (key regex: ^[A-Za-z0-9_-]{16,128}$, kind: products | subscription)",
+      "routes": [
+        "GET /api/checkout/attempts/:kind/:key",
+        "POST /api/checkout/attempts/:kind/:key/terminate",
+        "POST /api/checkout/attempts/:kind/:key/terminate-with-body"
+      ]
+    },
+    {
+      "code": "INVALID_DELIVERY_ADDRESS",
+      "status": 422,
+      "message": "Thiếu hoặc sai trường thông tin địa chỉ giao hàng",
+      "description": "Địa chỉ giao hàng snapshot không thỏa mãn các trường bắt buộc (address, city, district, phone)",
+      "routes": [
+        "POST /api/checkout/check-out",
+        "POST /api/checkout/sessions",
+        "POST /api/checkout/attempts/:kind/prepare",
+        "POST /api/subcribe-plans/user-subscribe"
+      ]
+    },
+    {
+      "code": "ATTEMPT_PAYLOAD_MISMATCH",
+      "status": 409,
+      "message": "Attempt payload hash mismatch",
+      "description": "Payload của request khác với hash đã đăng ký cho attempt key trước đó (xung đột idempotency)",
+      "routes": [
+        "POST /api/checkout/attempts/:kind/prepare",
+        "POST /api/checkout/attempts/:kind/:key/terminate-with-body"
+      ]
+    },
+    {
+      "code": "ATTEMPT_INVALIDATED",
+      "status": 409,
+      "message": "Attempt has been invalidated",
+      "description": "Phiên attempt đã bị vô hiệu hóa (do địa chỉ hoặc dữ liệu cơ sở thay đổi) và không thể tiếp tục nếu canRestart=false",
+      "routes": [
+        "POST /api/checkout/check-out",
+        "POST /api/checkout/sessions",
+        "POST /api/checkout/attempts/:kind/prepare"
+      ]
+    },
+    {
+      "code": "ATTEMPT_USER_NOT_FOUND",
+      "status": 404,
+      "message": "User not found during attempt prepare",
+      "description": "Người dùng trong JWT token không tìm thấy trong database khi chuẩn bị attempt",
+      "routes": [
+        "POST /api/checkout/attempts/:kind/prepare"
+      ]
+    },
+    {
+      "code": "ATTEMPT_CAPACITY_REACHED",
+      "status": 429,
+      "message": "User durable attempt quota reached",
+      "description": "Người dùng đạt giới hạn tối đa số lượng attempt bền vững cho phép trong 24 giờ (>= 8000 references)",
+      "routes": [
+        "POST /api/checkout/attempts/:kind/prepare"
+      ]
+    },
+    {
+      "code": "ADDRESS_NOT_FOUND",
+      "status": 404,
+      "message": "Shipping address not found",
+      "description": "Địa chỉ giao hàng addressId không tồn tại trong danh bạ người dùng",
+      "routes": [
+        "POST /api/checkout/check-out",
+        "POST /api/checkout/sessions",
+        "POST /api/checkout/attempts/:kind/prepare"
+      ]
+    },
+    {
+      "code": "ADDRESS_CHANGED",
+      "status": 409,
+      "message": "Shipping address changed during attempt fencing",
+      "description": "Nội dung địa chỉ bị sửa đổi trong lúc attempt đang được giữ khóa (fencing)",
+      "routes": [
+        "POST /api/checkout/check-out",
+        "POST /api/checkout/sessions"
+      ]
+    },
+    {
+      "code": "ATTEMPT_MISSING",
+      "status": 404,
+      "message": "Attempt record not found",
+      "description": "Không tìm thấy attempt tương ứng với key và kind đã cung cấp",
+      "routes": [
+        "GET /api/checkout/attempts/:kind/:key",
+        "POST /api/checkout/attempts/:kind/:key/terminate"
+      ]
+    },
+    {
+      "code": "ATTEMPT_REJECTED",
+      "status": 409,
+      "message": "Attempt was previously rejected",
+      "description": "Attempt đã bị đánh dấu từ chối vĩnh viễn (tombstone) do lỗi nghiệp vụ trước đó",
+      "routes": [
+        "POST /api/checkout/attempts/:kind/prepare"
+      ]
+    },
+    {
+      "code": "IDEMPOTENCY_KIND_CONFLICT",
+      "status": 409,
+      "message": "Idempotency key reused for different transaction kind",
+      "description": "Key idempotency đã được dùng cho giao dịch loại khác (ví dụ: dùng key của products cho subscription)",
+      "routes": [
+        "POST /api/checkout/check-out",
+        "POST /api/subcribe-plans/user-subscribe"
+      ]
+    },
+    {
+      "code": "SERVER_STARTING",
+      "status": 503,
+      "message": "Hệ thống đang khởi động, vui lòng thử lại sau giây lát",
+      "description": "Server chưa hoàn tất khởi tạo kết nối hạ tầng DB/Ledger/Redis/Indexes (chặn theo middleware serviceAvailability)",
+      "routes": [
+        "TOÀN BỘ ROUTES (trừ /api/home/live và /api/home/health)"
+      ]
+    },
+    {
+      "code": "IDENTITY_MIGRATION_REQUIRED",
+      "status": 503,
+      "message": "Registration temporarily unavailable",
+      "description": "Đăng ký người dùng tạm ngưng do cần rà soát xung đột chỉ mục danh tính legacy (name_1 unique)",
+      "routes": [
+        "POST /api/users/register"
+      ]
+    },
+    {
+      "code": "EMAIL_CONFLICT",
+      "status": 409,
+      "message": "Email đã được đăng ký",
+      "description": "Email người dùng đã tồn tại trong hệ thống khi đăng ký tài khoản mới",
+      "routes": [
+        "POST /api/users/register"
+      ]
+    }
+  ],
+  "routeResponses": [
+    {
+      "routeId": "ROUTE-001",
+      "method": "GET",
+      "path": "/api/admin/operations/health-summary",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-002",
+      "method": "GET",
+      "path": "/api/commerce-policy",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-003",
+      "method": "GET",
+      "path": "/api/manager/catalog-options",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-004",
+      "method": "POST",
+      "path": "/api/manager/brands",
+      "successStatus": 201,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-005",
+      "method": "GET",
+      "path": "/api/manager/products",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-006",
+      "method": "POST",
+      "path": "/api/manager/products",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-007",
+      "method": "PUT",
+      "path": "/api/manager/products/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-008",
+      "method": "PATCH",
+      "path": "/api/manager/products/:id/stock",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-009",
+      "method": "DELETE",
+      "path": "/api/manager/products/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-010",
+      "method": "GET",
+      "path": "/api/manager/combos",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-011",
+      "method": "POST",
+      "path": "/api/manager/combos",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-012",
+      "method": "PUT",
+      "path": "/api/manager/combos/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-013",
+      "method": "PATCH",
+      "path": "/api/manager/combos/:id/stock",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-014",
+      "method": "DELETE",
+      "path": "/api/manager/combos/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-015",
+      "method": "GET",
+      "path": "/api/manager/gifts",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-016",
+      "method": "POST",
+      "path": "/api/manager/gifts",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-017",
+      "method": "PATCH",
+      "path": "/api/manager/gifts/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-018",
+      "method": "GET",
+      "path": "/api/manager/subscriptions",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-019",
+      "method": "POST",
+      "path": "/api/manager/subscriptions",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-020",
+      "method": "POST",
+      "path": "/api/manager/retail-subscriptions",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-021",
+      "method": "PATCH",
+      "path": "/api/manager/retail-subscriptions/:id/stock",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-022",
+      "method": "PATCH",
+      "path": "/api/manager/subscriptions/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-023",
+      "method": "DELETE",
+      "path": "/api/manager/subscriptions/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-024",
+      "method": "GET",
+      "path": "/api/manager/orders",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-025",
+      "method": "GET",
+      "path": "/api/manager/orders/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-026",
+      "method": "PATCH",
+      "path": "/api/manager/orders/:id/status",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-027",
+      "method": "POST",
+      "path": "/api/manager/orders/:id/status",
+      "successStatus": 201,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Khu vực dành riêng cho merchant"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-028",
+      "method": "POST",
+      "path": "/api/admin/merchants/:merchantId/brands",
+      "successStatus": 201,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-029",
+      "method": "GET",
+      "path": "/api/admin/gifts",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-030",
+      "method": "POST",
+      "path": "/api/admin/gifts",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-031",
+      "method": "PATCH",
+      "path": "/api/admin/gifts/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-032",
+      "method": "DELETE",
+      "path": "/api/admin/gifts/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-033",
+      "method": "POST",
+      "path": "/api/admin/reconciliation/allocate",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-034",
+      "method": "POST",
+      "path": "/api/admin/reconciliation/refund-receipt",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-035",
+      "method": "GET",
+      "path": "/api/admin/reconciliation/refunds",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-036",
+      "method": "POST",
+      "path": "/api/admin/reconciliation/refunds/:_id/complete",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-037",
+      "method": "GET",
+      "path": "/api/admin/reconciliation/audit",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-038",
+      "method": "POST",
+      "path": "/api/orders/:_id/confirm-receipt",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-039",
+      "method": "GET",
+      "path": "/api/orders",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-040",
+      "method": "GET",
+      "path": "/api/orders/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-041",
+      "method": "POST",
+      "path": "/api/users/register",
+      "successStatus": 201,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-042",
+      "method": "GET",
+      "path": "/api/users/get-all-users",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-043",
+      "method": "GET",
+      "path": "/api/users/get-user-by-id/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied (không phải chủ sở hữu hoặc admin)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-044",
+      "method": "PUT",
+      "path": "/api/users/update-user/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied (không phải chủ sở hữu hoặc admin)"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-045",
+      "method": "DELETE",
+      "path": "/api/users/lock-user/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-046",
+      "method": "PATCH",
+      "path": "/api/users/unlock-user/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-047",
+      "method": "DELETE",
+      "path": "/api/users/delete-user/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-048",
+      "method": "POST",
+      "path": "/api/users/update-address/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied (không phải chủ sở hữu hoặc admin)"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-049",
+      "method": "PUT",
+      "path": "/api/users/edit-address/:_id/:address_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied (không phải chủ sở hữu hoặc admin)"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-050",
+      "method": "DELETE",
+      "path": "/api/users/delete-address/:_id/:address_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied (không phải chủ sở hữu hoặc admin)"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-051",
+      "method": "GET",
+      "path": "/api/users/me",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-052",
+      "method": "POST",
+      "path": "/api/products/create-product/",
+      "successStatus": 201,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-053",
+      "method": "GET",
+      "path": "/api/products/get-all-products/",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-054",
+      "method": "PUT",
+      "path": "/api/products/update-product/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-055",
+      "method": "PATCH",
+      "path": "/api/products/adjust-stock/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-056",
+      "method": "DELETE",
+      "path": "/api/products/delete-product/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-057",
+      "method": "GET",
+      "path": "/api/products/get-products-by-id/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-058",
+      "method": "POST",
+      "path": "/api/brands/create-brand",
+      "successStatus": 201,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-059",
+      "method": "PUT",
+      "path": "/api/brands/update-brand/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-060",
+      "method": "DELETE",
+      "path": "/api/brands/delete-brand/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-061",
+      "method": "GET",
+      "path": "/api/brands/merchant-options",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-062",
+      "method": "GET",
+      "path": "/api/brands/manage/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-063",
+      "method": "GET",
+      "path": "/api/brands/get-all-brands",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-064",
+      "method": "POST",
+      "path": "/api/categories/create-category",
+      "successStatus": 201,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-065",
+      "method": "PUT",
+      "path": "/api/categories/update-category/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-066",
+      "method": "DELETE",
+      "path": "/api/categories/delete-category/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-067",
+      "method": "GET",
+      "path": "/api/categories/get-all-categories",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-068",
+      "method": "GET",
+      "path": "/api/categories/get-root-categories",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-069",
+      "method": "GET",
+      "path": "/api/categories/get-category-by-id/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-070",
+      "method": "GET",
+      "path": "/api/categories/get-products-by-category/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-071",
+      "method": "GET",
+      "path": "/api/categories/get-root-category",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-072",
+      "method": "POST",
+      "path": "/api/subcribe-plans/create-subscription-template",
+      "successStatus": 201,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-073",
+      "method": "GET",
+      "path": "/api/subcribe-plans/all-subscription-templates",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-074",
+      "method": "GET",
+      "path": "/api/subcribe-plans/get-subscription-template/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-075",
+      "method": "PATCH",
+      "path": "/api/subcribe-plans/update-subscription-template/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-076",
+      "method": "DELETE",
+      "path": "/api/subcribe-plans/delete-subscription-template/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-077",
+      "method": "GET",
+      "path": "/api/subcribe-plans/get-active-subscribe",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-078",
+      "method": "POST",
+      "path": "/api/subcribe-plans/user-subscribe",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Tài khoản merchant chỉ vận hành cửa hàng; dùng tài khoản khách hàng để mua hàng"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-079",
+      "method": "GET",
+      "path": "/api/subcribe-plans/my-subscriptions",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-080",
+      "method": "GET",
+      "path": "/api/subcribe-plans/my-subscriptions/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-081",
+      "method": "PATCH",
+      "path": "/api/subcribe-plans/my-subscriptions/:id/cancel-at-end",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-082",
+      "method": "PATCH",
+      "path": "/api/subcribe-plans/my-subscriptions/:id/cancel-immediately",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-083",
+      "method": "GET",
+      "path": "/api/subcribe-plans/admin-all-subscriptions",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-084",
+      "method": "GET",
+      "path": "/api/subcribe-plans/admin-subscriptions/user/:userId",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-085",
+      "method": "POST",
+      "path": "/api/subcribe-plans/process-deliveries",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-086",
+      "method": "GET",
+      "path": "/api/subcribe-plans/today-deliveries",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-087",
+      "method": "GET",
+      "path": "/api/subcribe-plans/my-today-deliveries",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-088",
+      "method": "POST",
+      "path": "/api/subcribe-plans/fulfillments/:_id/dispatch",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-089",
+      "method": "POST",
+      "path": "/api/subcribe-plans/fulfillments/:_id/deliver",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-090",
+      "method": "GET",
+      "path": "/api/subcribe-plans/pending-refunds",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-091",
+      "method": "POST",
+      "path": "/api/subcribe-plans/refunds/:_id/complete",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-092",
+      "method": "GET",
+      "path": "/api/carts/get-cart/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-093",
+      "method": "GET",
+      "path": "/api/carts/get-all-cart",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-094",
+      "method": "POST",
+      "path": "/api/carts/add-to-cart",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-095",
+      "method": "PUT",
+      "path": "/api/carts/sync",
+      "successStatus": 200,
+      "successEnvelopeType": "cart_sync",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-096",
+      "method": "PUT",
+      "path": "/api/carts/update-cart/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-097",
+      "method": "DELETE",
+      "path": "/api/carts/delete-from-cart/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-098",
+      "method": "POST",
+      "path": "/api/carts/add-subscribe-plan-to-cart",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-099",
+      "method": "PUT",
+      "path": "/api/carts/update-subscribe-cart",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-100",
+      "method": "DELETE",
+      "path": "/api/carts/delete-from-subscribe-cart/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-101",
+      "method": "GET",
+      "path": "/api/carts/get-subscribe-cart/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-102",
+      "method": "POST",
+      "path": "/api/checkout/quote",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-103",
+      "method": "POST",
+      "path": "/api/checkout/resolve-inventory/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-104",
+      "method": "GET",
+      "path": "/api/checkout/payment-events",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-105",
+      "method": "POST",
+      "path": "/api/checkout/sessions",
+      "successStatus": 201,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Tài khoản merchant chỉ vận hành cửa hàng; dùng tài khoản khách hàng để mua hàng"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-106",
+      "method": "GET",
+      "path": "/api/checkout/sessions/:id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-107",
+      "method": "POST",
+      "path": "/api/checkout/sessions/:id/cancel",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-108",
+      "method": "POST",
+      "path": "/api/checkout/check-out",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Tài khoản merchant chỉ vận hành cửa hàng; dùng tài khoản khách hàng để mua hàng"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-109",
+      "method": "GET",
+      "path": "/api/checkout/order-status/:paymentCode",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-110",
+      "method": "POST",
+      "path": "/api/checkout/sepay-webhook",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "Unauthorized (SEPAY_API_KEY không hợp lệ)"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-111",
+      "method": "POST",
+      "path": "/api/checkout/cancel-session/:paymentCode",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-112",
+      "method": "POST",
+      "path": "/api/checkout/cancel/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-113",
+      "method": "POST",
+      "path": "/api/checkout/confirm-cod/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-114",
+      "method": "POST",
+      "path": "/api/checkout/mark-cod-delivered/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-115",
+      "method": "GET",
+      "path": "/api/checkout/pending-refunds",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-116",
+      "method": "POST",
+      "path": "/api/checkout/complete-refund/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-117",
+      "method": "GET",
+      "path": "/api/checkout/attempts/:kind/:key",
+      "successStatus": 200,
+      "successEnvelopeType": "checkout_attempt",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-118",
+      "method": "POST",
+      "path": "/api/checkout/attempts/:kind/:key/terminate",
+      "successStatus": 200,
+      "successEnvelopeType": "checkout_attempt",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-119",
+      "method": "POST",
+      "path": "/api/checkout/attempts/products/:key/terminate-with-body",
+      "successStatus": 200,
+      "successEnvelopeType": "checkout_attempt",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-120",
+      "method": "POST",
+      "path": "/api/checkout/attempts/subscription/:key/terminate-with-body",
+      "successStatus": 200,
+      "successEnvelopeType": "checkout_attempt",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-121",
+      "method": "POST",
+      "path": "/api/checkout/attempts/products/prepare",
+      "successStatus": 200,
+      "successEnvelopeType": "checkout_attempt",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Tài khoản merchant chỉ vận hành cửa hàng; dùng tài khoản khách hàng để mua hàng"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-122",
+      "method": "POST",
+      "path": "/api/checkout/attempts/subscription/prepare",
+      "successStatus": 200,
+      "successEnvelopeType": "checkout_attempt",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Tài khoản merchant chỉ vận hành cửa hàng; dùng tài khoản khách hàng để mua hàng"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-123",
+      "method": "POST",
+      "path": "/api/boxes/create-box",
+      "successStatus": 201,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-124",
+      "method": "GET",
+      "path": "/api/boxes/get-all-box",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-125",
+      "method": "GET",
+      "path": "/api/boxes/public/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-126",
+      "method": "GET",
+      "path": "/api/boxes/get-box-by-id/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-127",
+      "method": "PUT",
+      "path": "/api/boxes/update-box/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-128",
+      "method": "PATCH",
+      "path": "/api/boxes/adjust-stock/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-129",
+      "method": "DELETE",
+      "path": "/api/boxes/delete-box/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-130",
+      "method": "GET",
+      "path": "/api/boxes/get-products-in-box/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-131",
+      "method": "GET",
+      "path": "/api/boxes/get-box-offer-discount-coupons",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-132",
+      "method": "GET",
+      "path": "/api/home/health",
+      "successStatus": 200,
+      "successEnvelopeType": "health_status",
+      "possibleErrors": [
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-133",
+      "method": "GET",
+      "path": "/api/home/live",
+      "successStatus": 200,
+      "successEnvelopeType": "health_status",
+      "possibleErrors": [
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-134",
+      "method": "POST",
+      "path": "/api/home/login",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-135",
+      "method": "POST",
+      "path": "/api/home/refresh",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-136",
+      "method": "POST",
+      "path": "/api/home/logout",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-137",
+      "method": "POST",
+      "path": "/api/home/forgot-password",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-138",
+      "method": "POST",
+      "path": "/api/home/reset-password",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-139",
+      "method": "GET",
+      "path": "/api/admin/notifications/stream-ticket",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 429,
+          "message": "Too Many Requests (vượt ngưỡng rate limit)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-140",
+      "method": "GET",
+      "path": "/api/admin/notifications/stream",
+      "successStatus": 200,
+      "successEnvelopeType": "sse_stream",
+      "possibleErrors": [
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-141",
+      "method": "GET",
+      "path": "/api/admin/notifications",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-142",
+      "method": "PATCH",
+      "path": "/api/admin/notifications/mark-all-read",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-143",
+      "method": "PATCH",
+      "path": "/api/admin/notifications/:_id/mark-read",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-144",
+      "method": "GET",
+      "path": "/api/admin/orders",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-145",
+      "method": "GET",
+      "path": "/api/admin/orders/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-146",
+      "method": "POST",
+      "path": "/api/admin/orders/:_id/status",
+      "successStatus": 201,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-147",
+      "method": "POST",
+      "path": "/api/coupons/create-coupon",
+      "successStatus": 201,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-148",
+      "method": "GET",
+      "path": "/api/coupons/get-all-coupons",
+      "successStatus": 200,
+      "successEnvelopeType": "paginated_list",
+      "possibleErrors": [
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-149",
+      "method": "PUT",
+      "path": "/api/coupons/update-coupon/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 409,
+          "message": "Xung đột dữ liệu / VersionError / Trùng lặp duy nhất"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    },
+    {
+      "routeId": "ROUTE-150",
+      "method": "DELETE",
+      "path": "/api/coupons/delete-coupon/:_id",
+      "successStatus": 200,
+      "successEnvelopeType": "object",
+      "possibleErrors": [
+        {
+          "status": 400,
+          "message": "Validation failed"
+        },
+        {
+          "status": 401,
+          "message": "No token provided / Invalid or expired token"
+        },
+        {
+          "status": 403,
+          "message": "Access denied! Admins only"
+        },
+        {
+          "status": 403,
+          "message": "Missing request verification header (nếu gửi cookie mà thiếu X-TotMart-Request: 1)"
+        },
+        {
+          "status": 404,
+          "message": "Không tìm thấy tài nguyên (Resource not found)"
+        },
+        {
+          "status": 500,
+          "message": "Lỗi hệ thống. Vui lòng thử lại."
+        },
+        {
+          "status": 503,
+          "message": "Database/Redis tạm thời không khả dụng hoặc server đang khởi động"
+        }
+      ]
+    }
+  ]
+}

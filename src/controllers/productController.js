@@ -7,6 +7,7 @@ const safeHtml = require('../utils/safeHtml');
 const { fail } = require('../services/pricingService');
 const logger = require('../utils/logger');
 const { adjustStock } = require('../services/stockAdjustment');
+const { normalizeBreakdown } = require('../services/ratingService');
 cloudinary.config({
   cloud_name: require('../config/environment').cloudinary.cloud_name,
   api_key: require('../config/environment').cloudinary.api_key,
@@ -186,8 +187,12 @@ class ProductController {
           ? { price: 1, _id: 1 }
           : req.query.sort === 'price_desc'
             ? { price: -1, _id: 1 }
-            : { createdAt: -1, _id: -1 };
-      if (['name', 'price', 'stock', 'createdAt'].includes(req.query.sortBy)) {
+            : req.query.sort === 'rate_desc'
+              ? { rate: -1, reviewCount: -1, _id: 1 }
+              : { createdAt: -1, _id: -1 };
+      if (
+        ['name', 'price', 'stock', 'createdAt', 'rate', 'reviewCount'].includes(req.query.sortBy)
+      ) {
         for (const key of Object.keys(sort)) delete sort[key];
         sort[req.query.sortBy] = req.query.sortDirection === 'asc' ? 1 : -1;
         sort._id = 1;
@@ -221,6 +226,9 @@ class ProductController {
       if (product.description !== undefined) {
         product.description = safeHtml(product.description);
       }
+      product.rate = product.rate ?? 0;
+      product.reviewCount = product.reviewCount ?? 0;
+      product.ratingBreakdown = normalizeBreakdown(product.ratingBreakdown);
       res.json({ success: true, data: product });
     } catch (err) {
       next(err);

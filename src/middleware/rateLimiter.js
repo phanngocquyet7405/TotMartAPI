@@ -71,9 +71,17 @@ const attemptUserLimiter = buildLimiter({
   message: 'Too many attempt requests',
   keyGenerator: (req) => String(req.userId),
 });
+const reviewLimiter = buildLimiter({
+  policy: 'review-user',
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: 'Quá nhiều thao tác đánh giá, vui lòng thử lại sau ít phút',
+  keyGenerator: (req) => String(req.userId),
+});
 module.exports = {
   attemptIpLimiter,
   attemptUserLimiter,
+  reviewLimiter,
   ticketLimiter,
   authLimiter,
   refreshLimiter,
